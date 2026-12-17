@@ -18,9 +18,10 @@ transport selection visible to the user.
 ## 2. Tor transport
 
 When Tor is selected, the client MUST route all in-scope service requests
-through Tor. This includes challenge retrieval, authentication submissions,
-and other service operations made by the client. The requirement applies to
-new connections, retries, reconnects, and every redirect the client follows.
+through Tor. This includes the client’s discovery requests for that service,
+challenge retrieval, authentication submissions, and other service operations.
+The requirement applies to new connections, retries, reconnects, and every
+redirect the client follows.
 The client MUST NOT resolve an in-scope service hostname using the local
 network or contact that service directly.
 
@@ -47,9 +48,35 @@ network address. A public service contacted through Tor sees an exit address,
 not the client's direct address on that connection. Transport selection does
 not hide a public key or other identity data shared with the service, and
 does not make application content end-to-end encrypted between users.
+The local network may recognize Tor use. Observers of both ends may still
+correlate traffic by time and volume.
+
+<a name="spec-describing-protection"></a>
+
+### 3.1 Describing protection (informative)
+
+To cover a visit from the start, select the protected route before the
+first lookup. A later switch cannot undo earlier disclosures. Explain which
+requests a control covers and which lie outside it. For example, a browser
+agent handling sign-in cannot promise that a website fetched its challenge
+over Tor. This profile sets no default transport for all applications.
+
+Keep these claims separate from the route.
+
+- **Separate contexts** avoid reusing another context’s credentials, cookies
+  or identity without permission. A site may still recognize a login or
+  infer links between visits.
+- **End-to-end encryption** keeps the plaintext and decryption keys out of
+  intermediaries’ hands. See [private messaging](private-messaging.md#spec-message-privacy).
+- **Offline reading** opens a downloaded page without a network request,
+  including for embedded resources. The download can be observed, the copy
+  may be stale, and following an external link can go back online.
 
 ## 4. Implementation checks (informative)
 
+- Start with Tor selected and an empty cache. Observe the client’s network
+  traffic from discovery through sign-in. Include name lookups, redirects
+  and any background requests for the service.
 - With Tor selected, make an HTTPS request to a controlled public service and
   verify that it sees a Tor exit address.
 - Interrupt the transport before a request and after a successful connection.

@@ -82,8 +82,8 @@ The Overnet Authentication Agent MUST:
 
 This specification is designed so that:
 
-- a user may use one local identity across multiple Overnet programs
-- different Overnet programs may reuse one consistent local auth story
+- a user can reuse one identity across programs or use different identities in different contexts
+- programs can use the same agent without sharing approvals
 - bridge components may automate legacy-protocol auth flows without receiving raw key material
 - approval prompts are meaningful and reviewable rather than opaque
 
@@ -262,6 +262,10 @@ The auth agent MAY automatically choose one local identity only when:
 
 Otherwise the auth agent MUST require explicit identity selection.
 
+Selecting an identity does not approve the request. Presenting the same
+public key in two contexts can link them. Separate keys alone do not isolate
+other application state, such as cookies or contact lists.
+
 ### 6.2 Pluggable Secret Backends
 
 The auth agent MUST support a pluggable secret-backend model.
@@ -345,6 +349,8 @@ discard cached unlocked key material, and prevent unfinished requests from
 returning signing results. Locking does not revoke artifacts already delivered
 to a service.
 
+<a name="spec-identity-backup"></a>
+
 ### 6.7 Backup and Restore
 
 An implementation managing exportable identity keys MUST provide trusted backup
@@ -364,6 +370,10 @@ MUST NOT restore pending requests, sessions, or remembered application approvals
 A user MUST explicitly choose any replacement of an existing identity. An
 identity backup does not promise to back up application data or remotely held
 membership and nickname records.
+
+Restoring an identity, restarting the same agent, and importing application
+data are different operations. Importing notes or preferences supplies no
+authority to change agent policy, replace a pin, or continue a session.
 
 <a name="spec-persistence-and-restart"></a>
 <a name="68-persistence-and-restart"></a>
@@ -396,6 +406,10 @@ For the Perl daemon's implementation-specific configuration, see the
 
 Approval policy SHOULD bind primarily to one remote service identity rather than only to locators such as hostnames or URLs.
 
+Verifying the service identity answers which service responded. Whether it
+currently has authority over a particular object depends on the application
+and, where selected, the [naming profile](naming.md).
+
 A companion specification that uses this auth model SHOULD define:
 
 - how the remote service presents one stable cryptographic identity
@@ -414,6 +428,10 @@ When no stable remote service identity is available:
 - the auth agent MUST surface that reduced trust quality clearly
 - reusable policy MUST be limited to the exact locator and exact scope approved
 - the auth agent MUST NOT silently widen such provisional trust to a broader service identity
+
+Provisional trust cannot satisfy an existing service pin. If the agent
+cannot establish the pinned identity, omitting identity evidence does not
+permit approval under a weaker locator policy.
 
 ### 7.3 First Contact
 
@@ -496,22 +514,29 @@ The agent MUST determine whether its environment provides an interactive
 approval channel. It MUST NOT treat client-supplied signals, including
 interactivity flags, as evidence of user presence or approval.
 
-If no approval UI or TTY is available and no existing reusable policy authorizes the request:
-
-- the auth agent MUST fail closed
-- the auth agent MUST NOT silently auto-approve merely because the requesting program is local
-- the auth agent MUST NOT auto-approve based on a request-supplied interactivity hint
+Without an approval UI or TTY, the agent MUST fail closed unless a reusable
+policy or the explicit unattended mode below authorizes the request. It MUST
+NOT auto-approve based on a program being local and MUST NOT auto-approve
+based on a request-supplied interactivity hint.
 
 An operator MAY configure an auth agent to run in an unattended auto-approval mode, in which a request that passes structural validation and service-identity checks is approved without an interactive prompt. This mode:
 
 - MUST be an explicit operator configuration of the agent itself, disabled by default
 - MUST NOT be selectable or triggerable by a requesting program or by request content
 
+The [caller verification rules](#spec-caller-identity-and-administration)
+still apply. Unattended operation cannot establish the caller’s identity.
+
 ### 8.5 Approval Reuse
 
 The agent MAY automatically approve a request that exactly matches an existing
 reusable policy under [Reusable Policy Unit](#spec-reusable-policy-unit). If any relevant dimension differs, it MUST
 treat the request as a new approval decision or reject it.
+
+For example, switching to a different calling program requires a separate
+decision even for the same identity and service. A verified hosting move
+does not extend an exact locator approval to the new address. An unchanged
+caller can still use matching policy subject to the service trust checks.
 
 ## 9. Session Model
 
@@ -536,10 +561,10 @@ or exact provisional locator, and scope dimensions as a reusable policy
 ### 9.3 Session Renewal
 
 The agent MAY automatically renew a session only when the request matches
-existing policy and preserves the session's local identity, remote service
-identity or exact provisional locator context, and scope. For automatic renewal,
-the action type MUST be unchanged or explicitly compatible under the companion
-specification.
+existing policy and preserves the session's local identity, requesting program,
+remote service identity or exact provisional locator context, and scope.
+For automatic renewal, the action type MUST be unchanged or explicitly
+compatible under the companion specification.
 Otherwise the agent MUST prompt again or fail closed.
 
 ### 9.4 Session Revocation and Expiry
@@ -605,6 +630,11 @@ the authenticated pubkey, authority URL, scope, delegate pubkey, session
 identifier, and expiry to the current session. It MUST publish or otherwise
 activate only the verified grant it intends to honor for that session. It MUST
 stop using a grant that has expired or no longer matches that session's binding.
+
+In particular, a grant for one authority URL cannot authorize live actions
+at another. Copying the grant or changing a hosting assignment does not
+change its signed fields. A new URL needs a new matching grant for delegated
+actions. Historical verification follows [Delegated Action Verification](#spec-delegated-action-verification).
 
 <a name="spec-delegated-action-verification"></a>
 <a name="97-delegated-action-verification"></a>
@@ -790,6 +820,10 @@ Successful result MAY include:
 ### 10.6 `identities.list`
 
 List local identities available to the current user and policy context.
+
+The list is limited to that context. Even public keys listed together can
+reveal an association. The [browser binding](user-agent.md) exposes no
+identity list to websites.
 
 Successful result:
 

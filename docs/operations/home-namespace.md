@@ -28,6 +28,9 @@ One person may hold several roles, using separate registrar, hosting, and
 controller keys. Namespace administration does not automatically make that
 person a controller or moderator of every channel.
 
+Here registration and hosting can fail together. An independent recovery
+path cannot be assumed merely because the roles have different keys.
+
 ## 2. Deployment Boundary and Trust
 
 Services are reachable only through loopback and the trusted home LAN. Guest
@@ -133,12 +136,21 @@ writes when they cannot obtain a usable proof. Proofs last at most 60 seconds,
 subject to the configured clock-error bound. The operator records and monitors
 that bound; a participant unable to maintain it stops authority-bearing work.
 
-A planned hosting move follows the naming specification: obtain a controller's
-signed suspension, wait out prior authority proofs with the clock margin,
-establish that the source has stopped writes, recover its final application
-state and permissions at the approved destination, then commit a controller's
-authorized reactivation. Sessions are renewed for the new endpoint. Unknown
-final state leaves the binding suspended.
+For a [planned move](../naming.md#spec-suspension-transfer-and-retirement),
+commit a controller’s signed suspension request. Wait out prior proofs with
+the clock margin and establish that the source has stopped writes.
+
+Before sending restricted records, check that the destination may receive
+them and can protect them during import and in service. Recover the final
+accepted history and verify equivalent membership, roles, removals and
+access rules. Check historical actions in their original authority context,
+including evidence of acceptance. If any check fails, leave the binding
+suspended.
+
+Only then commit a controller’s authorized reactivation. The new host checks
+the committed binding and a fresh proof before serving. Frontends resolve
+the route again. A new authority needs fresh [session grants](../auth.md#spec-session-delegation)
+for delegated actions even when it uses the same URL.
 
 ## 7. Policy Maintenance
 

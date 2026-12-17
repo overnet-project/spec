@@ -76,8 +76,12 @@ The reference implementation currently recognizes:
 
 When `daemon.state_file` is configured it must already exist. Provision it
 explicitly for a new identity, or restore the existing file; the daemon refuses
-to replace missing trust state with configuration defaults. Protect that file
-and the identity backend together when backing up. The `pass` backend delegates
-key protection to the local password store. `direct_secret` is a development
-backend and does not implement encrypted agent-managed storage, locking, or
-portable backup; use the browser agent for that identity lifecycle.
+to replace missing trust state with configuration defaults. Protect the state
+file and the identity backend. The state file belongs to this agent and caller
+configuration. Do not copy its approvals or sessions into another client as
+part of an [identity restore](../auth.md#spec-identity-backup).
+
+The `pass` backend delegates key protection to the local password store.
+The `direct_secret` development backend lacks encrypted agent-managed
+storage, locking, and portable backup. Use the browser agent for those
+features.

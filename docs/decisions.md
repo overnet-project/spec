@@ -30,7 +30,7 @@ This document records significant design decisions made during the development o
 - Single-letter tags (e.g., `v`, `t`, `o`, `O`). Shorter, but single-letter tags are scarce in Nostr and some are already claimed (e.g., `t` is hashtags). Collision risk with future NIPs.
 - Shorter prefix (e.g., `ov_`). Marginally shorter but less readable and less obviously namespaced.
 
-**Rationale:** The `overnet_` prefix eliminates collision risk with Nostr core tags and other protocols. NIP-01 relays can filter on any tag name, so longer names have no performance disadvantage. Clarity and collision safety are worth the extra bytes.
+**Rationale:** The `overnet_` prefix reduces collisions with Nostr core tags and other protocols. A relay can carry an event without indexing these longer tags. The [query](relay.md#spec-event-query-filters) and [reconciliation](relay.md#spec-negentropy-reconciliation) operations support different filters.
 
 ## D003: Tags for Filtering, Content for Payload
 
@@ -310,3 +310,80 @@ availability costs rather than attributing stronger guarantees to relay sync.
 Nostr event/signature primitives are reused; NIP-05 identity lookup and NIP-29
 group governance do not supply exclusive named-object registration. Ordinary
 chat delivery and archive guarantees remain separate implementation work.
+
+<a name="spec-three-pillars"></a>
+
+## D019. The three pillars of Overnet
+
+2026-12-17 · Design direction
+
+**Changing a tool or provider does not by itself give anyone permission to
+act, read more data, or share it more widely.** Use this test when extending
+the drafts. These design goals add no wire fields or conformance requirements.
+
+Keep shared verification in [Core](core.md#spec-trust-boundaries). A
+signature identifies the signing key, an adapter can attest to an external
+source, and the applicable rules determine permission. Check each separately
+even when one operator fills several roles. Use profiles and companions for
+specific guarantees. Extend Core only for a shared need they cannot express.
+
+### User control and workspaces
+
+People choose when to present an identity, which contexts to keep separate,
+and which actions to approve. Using the same key across services can link
+those activities. Where public access permits it, reading should need no
+identity. On supported paths, the goal is [protection](transport.md#spec-describing-protection)
+by default from the first lookup. Make its scope and any change visible.
+
+An optional [workspace](user-agent.md#spec-workspaces) can organize several
+services, including ones reached through adapters. Switching tools should
+preserve personal work and attribution. A different caller needs its own
+approvals. People should be able to do this without running a server.
+
+### Community governance
+
+A community chooses its own rules, from founder control to an elected council
+or consensus. Before joining, people should be able to see who can act,
+amend the rules, or recover authority after loss. Distinguish rules the
+service enforces and independent clients can verify from promises that
+depend on human judgment.
+
+A verifiable decision identifies the community, the exact action, the prior
+accepted rules and state, and the approvals those rules require. This also
+applies to changes of rules, succession and emergency powers. A proposal
+cannot authorize itself by adding its own approvers. Where members vote,
+use the electorate established under the prior rules. Define who determines
+eligibility, how to prevent duplicate votes and what stays secret. A key
+alone proves neither membership nor eligibility. No global registry of
+people is required.
+
+A [move](naming.md#spec-community-continuity) continues the same community
+under its existing rules. A familiar name or URL cannot establish continuity.
+The decision should identify the destination, software and records covered.
+Transfer a record only if the destination may receive it and can enforce
+its access rules.
+Before the replacement takes over, verify that it enforces the same rules
+for membership, roles, removals and future decisions, including who can
+amend the rules. A member who missed the move should be able to verify the new
+route without relying on the outgoing host. If there is no authorized
+recovery path, say so. A provider’s disappearance cannot create one.
+
+Members can start a fork without the incumbent’s permission. It has a new
+identity. People choose whether to join and the fork can reuse only software
+and material it has permission to copy.
+
+### Open, contributed infrastructure
+
+Providers choose [what to offer](relay.md#spec-contributed-capacity), to
+whom, for how long, and under what limits. A provider that handles plaintext
+or keys is in the trust boundary for that data, even if it has no say in
+community decisions.
+
+Plan for withdrawal. Keep the evidence, data and keys needed for recovery
+available independently of any provider the community expects to replace.
+Withdrawing capacity can interrupt service. It cannot appoint a successor
+or confer moderation rights.
+
+See the [three-pillar proposal](https://github.com/overnet-project/spec/issues/18),
+[privacy goals](https://github.com/overnet-project/spec/issues/17), and
+[checks for these goals](status.md#spec-pillar-checks).

@@ -120,6 +120,29 @@ A relay advertising `relay_profile` value `volunteer-basic`:
 - SHOULD use safe bounded defaults suitable for ordinary volunteer operators
 - MUST NOT claim archive-grade durability merely by virtue of using the `volunteer-basic` name
 
+<a name="spec-contributed-capacity"></a>
+
+### 4.4 Contributing capacity (informative)
+
+An operator can offer a specific service, cap its use, and withdraw it.
+Describe who can use it, what it can see, retention and resource limits,
+expected availability, and how to report abuse or end the arrangement.
+Use the [relay information document](#spec-relay-information-document) for
+the limits and access policies it covers. A profile name alone cannot convey
+these commitments.
+
+| Contribution | What to check |
+|---|---|
+| Public mirror | Check permission to copy, source, integrity and freshness. Honor withdrawal rules. Removing one copy cannot erase the others. |
+| Relay | Check each service’s policy and limits. Acceptance at one relay guarantees neither replication nor durable storage and implies no endorsement. |
+| Encrypted backup | Keep decryption keys outside an untrusted store. Account for visible metadata. Test recovery with independently available keys. Check integrity and freshness before relying on restored state. |
+| Live computation | Choose a host trusted for the data it handles. Limit the workload, resource use and access to secrets. See [hosting a program](programs/runtime.md#spec-hosting-a-program). |
+
+Only the relay role is defined here. A volunteer who mirrors the
+[repair club’s guides](faq.md#spec-repair-club) receives no membership or
+moderation rights for doing so. If that mirror disappears, clients need
+another available copy. The club’s authority stays the same.
+
 <a name="spec-relay-information-document"></a>
 <a name="5-relay-information-document"></a>
 
@@ -172,6 +195,11 @@ The `service_policies` object MUST include:
 | `subscribe` | string | yes | One of `open`, `auth`, `paid`, `closed` |
 | `sync` | string | yes | One of `open`, `auth`, `paid`, `closed` |
 | `object_read` | string | yes | One of `open`, `auth`, `paid`, `closed` |
+
+The limits and policies apply independently. A `null` retention horizon
+leaves retention unspecified. An `open` query policy does not make every
+stored event visible or grant permission to publish, replicate restricted
+data, or perform an application action.
 
 <a name="spec-profile-contract-metadata"></a>
 <a name="52-profile-contract-metadata"></a>
@@ -447,6 +475,12 @@ A generic relay MUST support NIP-77 negentropy reconciliation using:
 Negentropy reconciliation is a set-reconciliation surface over currently visible events. It does not itself transfer events. Event upload and download continue to use the ordinary NIP-01 `EVENT` and `REQ` flows described by NIP-77.
 
 The accepted negentropy session filter defines the visible event set being reconciled for that session.
+
+Matching sets establish neither complete history nor current authority.
+Each upload still goes through [publication checks](#spec-event-publication)
+at the destination. Under [Core delivery outcomes](core.md#spec-delivery-outcomes),
+fetching an event that the destination rejects is a successful fetch and a
+failed publication. It cannot be reported as a stored replica.
 
 ### 10.2 Filter Compatibility
 

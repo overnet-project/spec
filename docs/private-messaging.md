@@ -83,6 +83,26 @@ This version does not define:
 - relay-assisted private-message archive guarantees
 - message history replay beyond what a participant can decrypt from stored wrapped events
 
+<a name="spec-message-privacy"></a>
+
+### 3.1 Who can read a message (informative)
+
+The wrapped message protects the body from a relay that only carries the
+ciphertext. A runtime or gateway given the decrypted rumor can read it.
+To claim that only the intended participants can read the message, check
+that only their endpoints have the plaintext and decryption keys. Explain
+how the sender knows which key belongs to the recipient. For example, IRC
+[`OVERNETKEY` lookup](adapters/irc.md#spec-optional-overnetkey-registration-and-lookup)
+reports the key advertised for a nick. The lookup alone cannot independently
+verify the person behind that nick. A fallback that lets a server read the
+message changes the privacy promise.
+
+Even the [opaque form](#spec-opaque-endpoint-blind-candidate-form) exposes
+routing metadata to the runtime. Traffic timing and size can also be visible.
+Room membership, hosting a service, or storing a backup conveys no right to
+read a private conversation. This profile supplies no group encryption or
+automatic access to message history after a move.
+
 ## 4. Transport Model
 
 ### 4.1 Relay-Carried Private Direct Messages

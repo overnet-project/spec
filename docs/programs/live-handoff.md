@@ -13,6 +13,11 @@ The operator does not need to drive individual handoff steps. This
 document does not define an operator interface, deployment format,
 worker control messages, or how the runtime itself is upgraded.
 
+This operation preserves the same service on the same host. It does not
+authorize a [hosting move](../naming.md#spec-suspension-transfer-and-retirement),
+recover a failed host, or define portable application state. Retaining a
+connection does not extend a grant’s expiry or revive a revoked permission.
+
 A *client session* here is a connection, or a logical session on a
 connection, managed by the runtime. It is not the [runtime
 session](runtime.md#spec-session) between the runtime and one program
