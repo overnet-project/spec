@@ -391,20 +391,21 @@ that cannot maintain that bound MUST stop authority-bearing operations.
 The registrar MUST persist the maximum issued expiry before
 returning each proof. Restart MUST NOT shorten this waiting interval.
 
-After this interval, the source is fenced by the expiry requirement. The
-destination MUST recover the final accepted application history, preserve the
-target identity and application permissions, and satisfy the application
-profile's activation checks before the registrar accepts reactivation. An
-unrecoverable source, unknown final state, or inability to establish fencing
-MUST leave the binding suspended. This version specifies planned moves, not
-automatic disaster recovery or active-active hosting.
+A move grants no additional right to copy private records, personal drafts,
+or keys. Before copying any restricted data, hosts and transfer tools MUST
+verify that each recipient may receive it and that the existing access
+rules will be enforced during transfer, staging, import and service. If
+either check fails or is inconclusive, they MUST NOT send, stage or import
+any of that data. For example, a destination that would make a members-only
+room public cannot receive its restricted history even in temporary storage.
 
-Preserving permissions includes enforcing them at the destination. For
-example, a host that imports a roster but makes a restricted room public
-cannot satisfy activation. A move grants no additional right to copy private
-records, personal drafts, or keys. If required history cannot be transferred
-with its restrictions intact, the binding stays suspended. Version 1 has no
-option to discard required history and start fresh under the same binding.
+After the waiting interval, the source is fenced by proof expiry. Before
+the registrar accepts reactivation, the destination MUST recover the final
+accepted application history, preserve the target identity, enforce the same
+application permissions and satisfy the profile's activation checks. If
+fencing, safe transfer of required history or complete recovery cannot be
+established, the binding MUST remain suspended. Version 1 has no option to
+discard required history and start fresh under the same binding.
 
 Existing authenticated sessions MUST NOT carry old endpoint-specific grants
 to the new endpoint. Applications MUST establish fresh sessions or grants for

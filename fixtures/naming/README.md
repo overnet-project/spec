@@ -47,6 +47,10 @@ objects that production code may accept in place of signed events.
 - Provisioning and final-history flags stand for operator-established
   prerequisites required by version 1. They do not specify an automatic
   provisioning or state-transfer protocol.
+- For `transfer_history`, count all restricted bytes sent or copied, including
+  temporary copies during staging or import, even if later deleted. Repeat
+  with one failed check at a time, including denied permission to receive the
+  records and unknown protection during staging or import.
 - Expected `checkpoint`, conflict retention, and unchanged-head fields are
   state assertions, including persistence across restart where indicated.
 
@@ -55,7 +59,7 @@ objects that production code may accept in place of signed events.
 | `normalization.json` | RFC1459 folding, exact names, UTF-8 byte limits, malformed input, unsupported rules |
 | `registration.json` | Concurrent claims, namespace scope, prior-controller authorization, stale revisions, idempotency, retirement, durable recovery |
 | `resolution.json` | Fresh positive and negative proofs, nonce and expiry, incomplete history, rollback, equivocation, forged evidence, retained conflicts |
-| `transfer.json` | Suspension, proof expiry and clock bounds, identity-preserving transfer, final-state recovery, replica isolation, terminal retirement |
+| `transfer.json` | Suspension, proof expiry and clock bounds, pre-copy access checks, identity-preserving transfer, final-state recovery, replica isolation, terminal retirement |
 | `irc-binding.json` | Bootstrap ownership, independent naming/moderation rights, group collisions, legacy migration, shared identity, application tombstones |
 
 Downstream suites should test these semantic requirements along with full

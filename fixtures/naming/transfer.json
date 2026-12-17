@@ -65,6 +65,22 @@
         "destination_provisioned": true
       },
       {
+        "id": "destination-would-expose-restricted-history",
+        "operation": "transfer_history",
+        "from": "suspended",
+        "requested_authority": "host-b",
+        "source_fenced": true,
+        "destination_provisioned": true,
+        "required_restricted_bytes": 128,
+        "destination_may_receive": true,
+        "restrictions_enforced": {
+          "transfer": true,
+          "staging": true,
+          "import": true,
+          "in_service": false
+        }
+      },
+      {
         "id": "final-history-unknown",
         "operation": "activate",
         "from": "suspended",
@@ -130,6 +146,12 @@
         "preserve_membership": true,
         "preserve_operator_roles": true,
         "require_new_session_grants": true
+      },
+      {
+        "id": "destination-would-expose-restricted-history",
+        "accepted": false,
+        "restricted_bytes_transferred": 0,
+        "status": "suspended"
       },
       {
         "id": "final-history-unknown",

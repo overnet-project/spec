@@ -140,12 +140,12 @@ For a [planned move](../naming.md#spec-suspension-transfer-and-retirement),
 commit a controller’s signed suspension request. Wait out prior proofs with
 the clock margin and establish that the source has stopped writes.
 
-Before sending restricted records, check that the destination may receive
-them and can protect them during import and in service. Recover the final
-accepted history and verify equivalent membership, roles, removals and
-access rules. Check historical actions in their original authority context,
-including evidence of acceptance. If any check fails, leave the binding
-suspended.
+Before copying restricted records, check that each recipient may receive
+them and can protect them during transfer, staging, import and service.
+Recover the final accepted history and verify equivalent membership, roles,
+removals and access rules. Check historical actions in their original
+authority context, including evidence of acceptance. If any check fails,
+leave the binding suspended.
 
 Only then commit a controller’s authorized reactivation. The new host checks
 the committed binding and a fresh proof before serving. Frontends resolve
