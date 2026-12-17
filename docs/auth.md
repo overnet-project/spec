@@ -631,10 +631,12 @@ identifier, and expiry to the current session. It MUST publish or otherwise
 activate only the verified grant it intends to honor for that session. It MUST
 stop using a grant that has expired or no longer matches that session's binding.
 
-In particular, a grant for one authority URL cannot authorize live actions
-at another. Copying the grant or changing a hosting assignment does not
-change its signed fields. A new URL needs a new matching grant for delegated
-actions. Historical verification follows [Delegated Action Verification](#spec-delegated-action-verification).
+A grant for one authority URL cannot authorize live actions at another.
+After a [naming binding is reactivated](naming.md#spec-suspension-transfer-and-retirement),
+the service MUST issue a fresh `session` identifier and obtain a newly
+signed grant before authorizing new delegated actions on that object,
+even at the same URL. The authority MUST associate the grant with the
+object's verified hosting assignment in trusted session state.
 
 <a name="spec-delegated-action-verification"></a>
 <a name="97-delegated-action-verification"></a>
@@ -643,35 +645,45 @@ actions. Historical verification follows [Delegated Action Verification](#spec-d
 
 The application binding MUST define how a delegated action identifies its acting
 user and references its grant. An asserted user identity alone is not proof of
-delegation. Before accepting a signed delegated action, the authority endpoint:
+delegation. Before accepting a new signed delegated action, the authority endpoint:
 
 - MUST resolve its grant reference to an already accepted, currently retained grant and reject the action if that grant is unknown
+- for a reactivated naming binding, MUST reject the action unless trusted session state establishes that the grant was activated for the object's current hosting assignment
 - MUST reject the action unless the grant uses the configured grant kind for this binding, `14142` for the shared exchange
 - MUST reject the action unless the grant is signed by the asserted acting user's pubkey and its first `delegate` tag equals the action's signing pubkey
 - MUST reject the action unless the grant's first `relay` tag equals the authority endpoint's own configured URL
 - MUST reject the action unless the grant carries non-empty first `server` and `session` tags
 - MUST reject the action if the grant's first `expires_at` tag is missing, is not a base-10 unsigned integer string, or is less than or equal to the action's `created_at`
-- for a new live action, MUST also reject it when the authority's current Unix time is greater than or equal to the grant's expiry; backdating `created_at` cannot bypass this check
+- MUST also reject the action when the authority's current Unix time is greater than or equal to the grant's expiry, even if the sender backdates `created_at`
 
 The authority MUST retain accepted unexpired grants for this lookup even when
 Nostr replaceable-event storage replaces an earlier grant from the same user.
-One user may have concurrent sessions. A retained grant MAY be dropped after
-its expiry; accepting a grant for another session does not itself invalidate it.
+One user may have concurrent sessions. Accepting a grant for another session
+does not itself invalidate an earlier one. A grant MAY be removed from live
+lookup after expiry. Retaining or republishing a grant cannot activate it
+under a replacement assignment.
 
 Expiry is an exclusive upper bound. The authority MUST use its own clock for
 live admission, MUST NOT extend expiry by a client-supplied time or tolerance,
 and MUST fail closed if it cannot establish the current time reliably.
 
-Historical verification MAY evaluate a previously accepted action after expiry
-only when trusted acceptance history establishes that the action was admitted
-before expiry. Such history must come from the authority that admitted it or
-an explicitly trusted history source defined by the application binding, and
-must bind the exact event ID. An event's `created_at`, a relay delivery time,
-or an arbitrary peer's assertion is not that evidence. A new event ID always
-requires live admission. Replaying an already accepted event MUST NOT execute
-its side effects again. Required grant and acceptance evidence MUST remain
-available for historical verification even if removed from the live lookup;
-otherwise that verification fails closed.
+Historical verification MUST check the grant and action in their original
+authority context. After grant expiry or a change of hosting assignment,
+trusted history MUST establish that the authority admitted the exact event
+ID before the grant expired. For named objects, it MUST also identify the
+assignment under which the action was admitted. Evidence MUST come from the
+admitting authority or an explicitly trusted history source defined by the
+application binding. An event's `created_at`, a relay delivery time or an
+arbitrary peer's assertion cannot establish acceptance.
+
+The replacement authority MUST NOT use the previous assignment's grants or
+acceptance evidence to authorize new actions on the transferred object,
+even if a grant is unexpired and the URL matches.
+
+A new event ID always requires live admission. Replaying an already accepted
+event MUST NOT execute its side effects again. Required grant and acceptance
+evidence MUST remain available for historical verification even if removed
+from the live lookup. Otherwise that verification fails closed.
 
 Successful verification establishes the effective acting pubkey. The application
 MUST still enforce the grant's scope and its own authorization rules for the

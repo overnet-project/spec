@@ -407,11 +407,17 @@ fencing, safe transfer of required history or complete recovery cannot be
 established, the binding MUST remain suspended. Version 1 has no option to
 discard required history and start fresh under the same binding.
 
-Existing authenticated sessions MUST NOT carry old endpoint-specific grants
-to the new endpoint. Applications MUST establish fresh sessions or grants for
-the newly resolved authority. The overlap waiting rule prevents conforming
-hosts from simultaneously accepting writes under old and new assignments; it
-does not constrain malicious hosts that ignore the protocol.
+The commit that last activated the binding identifies the object's hosting
+assignment. Registration and each reactivation start a new assignment.
+Proof refreshes and changes to controllers or read relays while active
+leave it unchanged. After reactivation, applications MUST use fresh sessions
+for authenticated actions on that object and fresh
+[session grants](auth.md#spec-session-delegation) for delegated actions,
+even if the authority URL is unchanged.
+
+The waiting rule prevents conforming hosts from simultaneously accepting
+writes under old and new assignments. It cannot constrain malicious hosts
+that ignore the protocol.
 
 <a name="spec-registrar-operations"></a>
 <a name="8-registrar-operations"></a>
@@ -630,14 +636,15 @@ binding controller; changing controllers MUST NOT implicitly rewrite NIP-29
 roles. Hosting moves preserve those roles. For planned moves, the destination
 MUST import the final fenced source history and verify equivalent metadata,
 durable membership, roles, and tombstones before activation. A new empty group
-is not an acceptable replacement. Fresh session grants MUST use the exact new
-authority URL and the normal IRC authentication scope.
+is not an acceptable replacement. Fresh session grants MUST use the exact
+current authority URL and the normal IRC authentication scope.
 
 Historical snapshots and delegated events MUST be verified in their original
 accepted authority context, using the binding history and source's final
-accepted state. Import is an explicit recovery operation: replaying old grants
-as new live writes at a different URL is not a migration protocol. Historical
-signatures and actor attribution MUST be preserved.
+accepted state. The destination MUST preserve signatures and actor attribution.
+Recovered grants and acceptance evidence serve only to
+[verify past actions](auth.md#spec-delegated-action-verification) on the
+transferred channel.
 
 Frontends MUST retain `(namespace_id, object_id)` internally and use the
 assigned target `object_id` for emitted `chat.channel` object references in

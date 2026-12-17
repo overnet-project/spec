@@ -149,8 +149,9 @@ leave the binding suspended.
 
 Only then commit a controller’s authorized reactivation. The new host checks
 the committed binding and a fresh proof before serving. Frontends resolve
-the route again. A new authority needs fresh [session grants](../auth.md#spec-session-delegation)
-for delegated actions even when it uses the same URL.
+the route again. Use fresh sessions and obtain fresh
+[grants](../auth.md#spec-session-delegation) for delegated actions even
+when the URL stays the same.
 
 ## 7. Policy Maintenance
 
