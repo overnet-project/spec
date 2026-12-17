@@ -1120,7 +1120,9 @@ The following is an informative example of one IRC bridge asking for one signed 
 }
 ```
 
-An informative successful response could then include:
+This response uses the [provisional locator fixture’s test identity](../fixtures/auth/valid-sessions-authorize-provisional-locator-nostr-event.json).
+Its private key is public. Use it only for tests. The signature verifies
+offline, but a live sign-in requires a challenge for that connection.
 
 ```json
 {
@@ -1135,8 +1137,8 @@ An informative successful response could then include:
         "type": "nostr.event",
         "format": "nostr.event",
         "value": {
-          "id": "190806b6e219eb629d5ea42ea726000b842c83d5ba834510aa238449a94cc5fb",
-          "pubkey": "274722f14ff06e2a790322ae1cee2d28c9cb0ffcd18d78d3bc7cca3f19e9764d",
+          "id": "03fcacf80d4a12146d2693a0d7731ae7679d40800c103961fd412679d473bfd5",
+          "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
           "created_at": 1744301000,
           "kind": 22242,
           "tags": [
@@ -1144,7 +1146,7 @@ An informative successful response could then include:
             ["challenge", "6cf8a952df516a8e691c6138496516abe84ccfefa9678f518bb52f70b1ca966f"]
           ],
           "content": "",
-          "sig": "0d8210fabb59170534aa947572fcbb1f4bc7867afebce8c05e571cbdcfe775191735cd37cae300fecfe92c210b171bb2b36e3b0f5568bad1295c742df10732c4"
+          "sig": "f09c0f179d485e8148ec14c248430e701be17c9ac23cfa605448d3f34fc94647c4328cb834eea9ca8f913e5195461ac593e97d9f55e76000c9a2ac0d4fbccc56"
         }
       }
     ]
