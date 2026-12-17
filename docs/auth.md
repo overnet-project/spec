@@ -82,8 +82,8 @@ The Overnet Authentication Agent MUST:
 
 This specification is designed so that:
 
-- a user may use one local identity across multiple Overnet programs
-- different Overnet programs may reuse one consistent local auth story
+- a user can reuse one identity across programs or use different identities in different contexts
+- programs can use the same agent without sharing approvals
 - bridge components may automate legacy-protocol auth flows without receiving raw key material
 - approval prompts are meaningful and reviewable rather than opaque
 
@@ -262,6 +262,10 @@ The auth agent MAY automatically choose one local identity only when:
 
 Otherwise the auth agent MUST require explicit identity selection.
 
+Selecting an identity does not approve the request. Presenting the same
+public key in two contexts can link them. Separate keys alone do not isolate
+other application state, such as cookies or contact lists.
+
 ### 6.2 Pluggable Secret Backends
 
 The auth agent MUST support a pluggable secret-backend model.
@@ -345,6 +349,8 @@ discard cached unlocked key material, and prevent unfinished requests from
 returning signing results. Locking does not revoke artifacts already delivered
 to a service.
 
+<a name="spec-identity-backup"></a>
+
 ### 6.7 Backup and Restore
 
 An implementation managing exportable identity keys MUST provide trusted backup
@@ -364,6 +370,10 @@ MUST NOT restore pending requests, sessions, or remembered application approvals
 A user MUST explicitly choose any replacement of an existing identity. An
 identity backup does not promise to back up application data or remotely held
 membership and nickname records.
+
+Restoring an identity, restarting the same agent, and importing application
+data are different operations. Importing notes or preferences supplies no
+authority to change agent policy, replace a pin, or continue a session.
 
 <a name="spec-persistence-and-restart"></a>
 <a name="68-persistence-and-restart"></a>
@@ -396,6 +406,10 @@ For the Perl daemon's implementation-specific configuration, see the
 
 Approval policy SHOULD bind primarily to one remote service identity rather than only to locators such as hostnames or URLs.
 
+Verifying the service identity answers which service responded. Whether it
+currently has authority over a particular object depends on the application
+and, where selected, the [naming profile](naming.md).
+
 A companion specification that uses this auth model SHOULD define:
 
 - how the remote service presents one stable cryptographic identity
@@ -414,6 +428,10 @@ When no stable remote service identity is available:
 - the auth agent MUST surface that reduced trust quality clearly
 - reusable policy MUST be limited to the exact locator and exact scope approved
 - the auth agent MUST NOT silently widen such provisional trust to a broader service identity
+
+Provisional trust cannot satisfy an existing service pin. If the agent
+cannot establish the pinned identity, omitting identity evidence does not
+permit approval under a weaker locator policy.
 
 ### 7.3 First Contact
 
@@ -496,22 +514,29 @@ The agent MUST determine whether its environment provides an interactive
 approval channel. It MUST NOT treat client-supplied signals, including
 interactivity flags, as evidence of user presence or approval.
 
-If no approval UI or TTY is available and no existing reusable policy authorizes the request:
-
-- the auth agent MUST fail closed
-- the auth agent MUST NOT silently auto-approve merely because the requesting program is local
-- the auth agent MUST NOT auto-approve based on a request-supplied interactivity hint
+Without an approval UI or TTY, the agent MUST fail closed unless a reusable
+policy or the explicit unattended mode below authorizes the request. It MUST
+NOT auto-approve based on a program being local and MUST NOT auto-approve
+based on a request-supplied interactivity hint.
 
 An operator MAY configure an auth agent to run in an unattended auto-approval mode, in which a request that passes structural validation and service-identity checks is approved without an interactive prompt. This mode:
 
 - MUST be an explicit operator configuration of the agent itself, disabled by default
 - MUST NOT be selectable or triggerable by a requesting program or by request content
 
+The [caller verification rules](#spec-caller-identity-and-administration)
+still apply. Unattended operation cannot establish the caller’s identity.
+
 ### 8.5 Approval Reuse
 
 The agent MAY automatically approve a request that exactly matches an existing
 reusable policy under [Reusable Policy Unit](#spec-reusable-policy-unit). If any relevant dimension differs, it MUST
 treat the request as a new approval decision or reject it.
+
+For example, switching to a different calling program requires a separate
+decision even for the same identity and service. A verified hosting move
+does not extend an exact locator approval to the new address. An unchanged
+caller can still use matching policy subject to the service trust checks.
 
 ## 9. Session Model
 
@@ -536,10 +561,10 @@ or exact provisional locator, and scope dimensions as a reusable policy
 ### 9.3 Session Renewal
 
 The agent MAY automatically renew a session only when the request matches
-existing policy and preserves the session's local identity, remote service
-identity or exact provisional locator context, and scope. For automatic renewal,
-the action type MUST be unchanged or explicitly compatible under the companion
-specification.
+existing policy and preserves the session's local identity, requesting program,
+remote service identity or exact provisional locator context, and scope.
+For automatic renewal, the action type MUST be unchanged or explicitly
+compatible under the companion specification.
 Otherwise the agent MUST prompt again or fail closed.
 
 ### 9.4 Session Revocation and Expiry
@@ -606,6 +631,13 @@ identifier, and expiry to the current session. It MUST publish or otherwise
 activate only the verified grant it intends to honor for that session. It MUST
 stop using a grant that has expired or no longer matches that session's binding.
 
+A grant for one authority URL cannot authorize live actions at another.
+After a [naming binding is reactivated](naming.md#spec-suspension-transfer-and-retirement),
+the service MUST issue a fresh `session` identifier and obtain a newly
+signed grant before authorizing new delegated actions on that object,
+even at the same URL. The authority MUST associate the grant with the
+object's verified hosting assignment in trusted session state.
+
 <a name="spec-delegated-action-verification"></a>
 <a name="97-delegated-action-verification"></a>
 
@@ -613,35 +645,45 @@ stop using a grant that has expired or no longer matches that session's binding.
 
 The application binding MUST define how a delegated action identifies its acting
 user and references its grant. An asserted user identity alone is not proof of
-delegation. Before accepting a signed delegated action, the authority endpoint:
+delegation. Before accepting a new signed delegated action, the authority endpoint:
 
 - MUST resolve its grant reference to an already accepted, currently retained grant and reject the action if that grant is unknown
+- for a reactivated naming binding, MUST reject the action unless trusted session state establishes that the grant was activated for the object's current hosting assignment
 - MUST reject the action unless the grant uses the configured grant kind for this binding, `14142` for the shared exchange
 - MUST reject the action unless the grant is signed by the asserted acting user's pubkey and its first `delegate` tag equals the action's signing pubkey
 - MUST reject the action unless the grant's first `relay` tag equals the authority endpoint's own configured URL
 - MUST reject the action unless the grant carries non-empty first `server` and `session` tags
 - MUST reject the action if the grant's first `expires_at` tag is missing, is not a base-10 unsigned integer string, or is less than or equal to the action's `created_at`
-- for a new live action, MUST also reject it when the authority's current Unix time is greater than or equal to the grant's expiry; backdating `created_at` cannot bypass this check
+- MUST also reject the action when the authority's current Unix time is greater than or equal to the grant's expiry, even if the sender backdates `created_at`
 
 The authority MUST retain accepted unexpired grants for this lookup even when
 Nostr replaceable-event storage replaces an earlier grant from the same user.
-One user may have concurrent sessions. A retained grant MAY be dropped after
-its expiry; accepting a grant for another session does not itself invalidate it.
+One user may have concurrent sessions. Accepting a grant for another session
+does not itself invalidate an earlier one. A grant MAY be removed from live
+lookup after expiry. Retaining or republishing a grant cannot activate it
+under a replacement assignment.
 
 Expiry is an exclusive upper bound. The authority MUST use its own clock for
 live admission, MUST NOT extend expiry by a client-supplied time or tolerance,
 and MUST fail closed if it cannot establish the current time reliably.
 
-Historical verification MAY evaluate a previously accepted action after expiry
-only when trusted acceptance history establishes that the action was admitted
-before expiry. Such history must come from the authority that admitted it or
-an explicitly trusted history source defined by the application binding, and
-must bind the exact event ID. An event's `created_at`, a relay delivery time,
-or an arbitrary peer's assertion is not that evidence. A new event ID always
-requires live admission. Replaying an already accepted event MUST NOT execute
-its side effects again. Required grant and acceptance evidence MUST remain
-available for historical verification even if removed from the live lookup;
-otherwise that verification fails closed.
+Historical verification MUST check the grant and action in their original
+authority context. After grant expiry or a change of hosting assignment,
+trusted history MUST establish that the authority admitted the exact event
+ID before the grant expired. For named objects, it MUST also identify the
+assignment under which the action was admitted. Evidence MUST come from the
+admitting authority or an explicitly trusted history source defined by the
+application binding. An event's `created_at`, a relay delivery time or an
+arbitrary peer's assertion cannot establish acceptance.
+
+The replacement authority MUST NOT use the previous assignment's grants or
+acceptance evidence to authorize new actions on the transferred object,
+even if a grant is unexpired and the URL matches.
+
+A new event ID always requires live admission. Replaying an already accepted
+event MUST NOT execute its side effects again. Required grant and acceptance
+evidence MUST remain available for historical verification even if removed
+from the live lookup. Otherwise that verification fails closed.
 
 Successful verification establishes the effective acting pubkey. The application
 MUST still enforce the grant's scope and its own authorization rules for the
@@ -790,6 +832,10 @@ Successful result MAY include:
 ### 10.6 `identities.list`
 
 List local identities available to the current user and policy context.
+
+The list is limited to that context. Even public keys listed together can
+reveal an association. The [browser binding](user-agent.md) exposes no
+identity list to websites.
 
 Successful result:
 
@@ -1086,7 +1132,9 @@ The following is an informative example of one IRC bridge asking for one signed 
 }
 ```
 
-An informative successful response could then include:
+This response uses the [provisional locator fixture’s test identity](../fixtures/auth/valid-sessions-authorize-provisional-locator-nostr-event.json).
+Its private key is public. Use it only for tests. The signature verifies
+offline, but a live sign-in requires a challenge for that connection.
 
 ```json
 {
@@ -1101,8 +1149,8 @@ An informative successful response could then include:
         "type": "nostr.event",
         "format": "nostr.event",
         "value": {
-          "id": "190806b6e219eb629d5ea42ea726000b842c83d5ba834510aa238449a94cc5fb",
-          "pubkey": "274722f14ff06e2a790322ae1cee2d28c9cb0ffcd18d78d3bc7cca3f19e9764d",
+          "id": "03fcacf80d4a12146d2693a0d7731ae7679d40800c103961fd412679d473bfd5",
+          "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
           "created_at": 1744301000,
           "kind": 22242,
           "tags": [
@@ -1110,7 +1158,7 @@ An informative successful response could then include:
             ["challenge", "6cf8a952df516a8e691c6138496516abe84ccfefa9678f518bb52f70b1ca966f"]
           ],
           "content": "",
-          "sig": "0d8210fabb59170534aa947572fcbb1f4bc7867afebce8c05e571cbdcfe775191735cd37cae300fecfe92c210b171bb2b36e3b0f5568bad1295c742df10732c4"
+          "sig": "f09c0f179d485e8148ec14c248430e701be17c9ac23cfa605448d3f34fc94647c4328cb834eea9ca8f913e5195461ac593e97d9f55e76000c9a2ac0d4fbccc56"
         }
       }
     ]

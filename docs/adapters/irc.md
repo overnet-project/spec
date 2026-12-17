@@ -609,11 +609,11 @@ The following example is informative:
     ["overnet_v", "0.1.0"],
     ["overnet_et", "chat.message"],
     ["overnet_ot", "chat.channel"],
-    ["overnet_oid", "irc:libera.chat:#overnet"],
+    ["overnet_oid", "irc:irc.libera.chat:#overnet"],
     ["v", "0.1.0"],
     ["t", "chat.message"],
     ["o", "chat.channel"],
-    ["d", "irc:libera.chat:#overnet"]
+    ["d", "irc:irc.libera.chat:#overnet"]
   ],
   "content": "{\"provenance\":{\"type\":\"adapted\",\"protocol\":\"irc\",\"origin\":\"irc.libera.chat/#overnet\",\"external_identity\":\"alice\",\"limitations\":[\"unsigned\",\"no_edit_history\",\"synthetic_identity\"]},\"body\":{\"text\":\"Hello from IRC!\"}}"
 }
@@ -623,7 +623,10 @@ The following example is informative:
 
 ### 8.12 Direct-Message Example
 
-The following example is informative:
+This informative example shows the logical mapping inside the local trust
+boundary. Publishing this plaintext event on a public relay would disclose
+the message. [Private relay delivery](#spec-relationship-to-private-messaging-transport)
+uses a wrapped event.
 
 ```json
 {
@@ -718,7 +721,11 @@ This specification defines the following IRC-specific limitation identifier:
 
 In the baseline observational mapping defined by this specification, IRC operator, channel mode, and service authority are not automatically reinterpreted as native Overnet delegation or moderation authority.
 
-Observed IRC moderation actions such as `KICK` and observed channel mode changes such as `MODE` MAY be represented as adapted events, but they MUST NOT be treated as native Overnet authority unless an implementation also claims support for the optional authoritative moderated-channel profile defined in [Optional `NIP-29`-Backed Authoritative Moderated-Channel Profile](#spec-optional-nip-29-backed-authoritative-moderated-channel-profile).
+Observed `KICK` and `MODE` lines MAY be represented as adapted events. They
+MUST NOT by themselves change authoritative state, even when the same
+implementation also hosts channels. For hosted channels the
+[accepted group events](#spec-authoritative-source-and-derived-state)
+determine the result of an authorized command.
 
 <a name="spec-optional-nip-29-backed-authoritative-moderated-channel-profile"></a>
 <a name="111-optional-nip-29-backed-authoritative-moderated-channel-profile"></a>
@@ -736,6 +743,12 @@ this profile is called an *authoritative implementation* below.
 The optional namespace-aware binding in [Optional Namespace-Aware Hosting Binding](#spec-optional-namespace-aware-hosting-binding) adds verifiable name
 registration and hosting discovery. Deployments that use only a statically
 configured authority relay do not thereby implement a shared namespace.
+
+The authority relay is trusted to enforce group rules and report state
+through [authorized snapshots](#spec-authoritative-source-and-derived-state).
+Operating a generic relay or hosting a frontend grants neither that trust
+nor `irc.operator`. The profile does not verify a separate community charter
+or protect a group against a dishonest authority relay.
 
 <a name="spec-authenticated-actor-binding"></a>
 <a name="112-authenticated-actor-binding"></a>
@@ -923,6 +936,12 @@ not change the current reference programs.
 Hosting transfers MUST follow the naming suspension, fencing, history recovery,
 and fresh-delegation rules. This capability does not imply persistent chat
 history or message delivery between frontends.
+
+For example, a returning member checks the same namespace and target
+through [resolution](../naming.md#spec-consumer-resolution-and-caching).
+The new host preserves accepted roles and removals. A copied nick list,
+an old invite, or observing the first `JOIN` after the move cannot replace
+that history or establish a new founder.
 
 <a name="spec-authoritative-source-and-derived-state"></a>
 <a name="114-authoritative-source-and-derived-state"></a>
@@ -1166,6 +1185,11 @@ For this profile:
 - current durable members of a `private` or `hidden` hosted channel MAY still see the ordinary authoritative `LIST` entry for that channel
 - `restricted` hosted channels remain `LIST`-visible unless another visibility rule suppresses them
 - this profile still does not define authoritative mappings for secret/private IRC mode letters or other IRC channel modes beyond `+o`, `+v`, `+i`, `+m`, `+t`, `+b`, `+e`, `+I`, `+k`, and `+l`
+
+These rules distinguish admission from visibility in `LIST`. They do not
+encrypt room traffic or guarantee that membership is concealed on other
+surfaces such as `NAMES`. A deployment relying on a private room needs to
+consider those other surfaces and access to any retained history.
 
 <a name="spec-authoritative-command-mapping-and-enforcement"></a>
 <a name="116-authoritative-command-mapping-and-enforcement"></a>
@@ -1704,6 +1728,10 @@ This baseline does not require support for:
 
 An authoritative implementation MAY expose the authenticated authoritative pubkey binding as IRC-facing account identity.
 
+This can link the nick to activity using the same key elsewhere. Neither
+cloaking a host nor changing the connection route hides a key disclosed
+through this feature.
+
 When this optional account-aware identity surface is implemented:
 
 - the visible IRC account name MUST equal the currently bound authoritative pubkey hex string for that client connection
@@ -1958,7 +1986,9 @@ For this baseline:
   of the recipient's current presentational spelling; presentation recovers the
   registered nick using the folded lookup in [Outbound Presentation Baseline](#spec-outbound-presentation-baseline)
 
-If the implementation carries that direct-message item across relays as a private message, it SHOULD apply the [Overnet Private Messaging Specification](../private-messaging.md) rather than publishing the plaintext direct-message body as an ordinary public Overnet core event.
+For delivery across relays, apply [Relationship to Private Messaging Transport](#spec-relationship-to-private-messaging-transport).
+The directional object ID identifies an IRC target. It does not protect the
+text. A public plaintext event cannot provide private delivery.
 
 <a name="spec-optional-endpoint-blind-e2e-inbound-dm-profile"></a>
 <a name="1351-optional-endpoint-blind-e2e-inbound-dm-profile"></a>

@@ -373,6 +373,13 @@ If `privacy` is `encrypted`, the profile specification identifies the
 applicable encryption or private-message companion specification. A profile
 contract alone is not sufficient to define encryption behavior.
 
+For example, a service receiving a members-only archive needs the rules
+and evidence to check current membership and prevent unauthorized reads.
+Recognizing the event types or displaying an `authorization.description`
+does neither. Marking content `encrypted` cannot establish who holds the
+keys. A service unable to enforce the source restrictions cannot claim to
+preserve them in a [hosting transfer](naming.md#spec-suspension-transfer-and-retirement).
+
 <a name="spec-contract-composition"></a>
 <a name="6-contract-composition"></a>
 

@@ -1,24 +1,34 @@
 # Overnet Specification
 
-Overnet is a protocol and application platform built on [Nostr](https://nostr.org/)
-for applications such as chat, email, code hosting, marketplaces, and websites.
-It emphasizes software freedom, decentralization, self-hosting, and interoperability.
+Overnet is a protocol and application platform built on [Nostr](https://nostr.org/).
+Free and open source software gives people the freedom to run, change, and
+fork it. Overnet aims to extend those freedoms to the services and
+communities people rely on, even if they don’t run a server.
 
-New to Overnet? Start with the [Overnet FAQ](docs/faq.md).
+The [three pillars](docs/decisions.md#spec-three-pillars) guide the work.
 
-These specifications are working drafts for implementation and review, not a
-stable interoperability standard. The current focus is consistency across the
-core and companions, with IRC as the first complete application integration.
-See [status](docs/status.md) for milestones, implementation notes, and open work.
+1. **User control and workspaces.** Switch compatible tools, keep the identities
+   and data you control, and choose what each tool can see and do. An optional
+   [workspace](docs/user-agent.md#spec-workspaces) can bring services together.
+2. **Community governance.** Choose who can make decisions, verify those
+   decisions, and [change hosts](docs/naming.md#spec-community-continuity)
+   under the community’s existing rules. Members can also fork the community
+   and invite others to join.
+3. **Open, contributed infrastructure.** Offer bandwidth, storage, or computing
+   power on your own terms. [Providing capacity](docs/relay.md#spec-contributed-capacity)
+   alone gives you no authority over the communities you support.
 
-Adapter specifications define mappings from external systems. Overnet programs
-use the [Program Protocol](docs/programs/protocol.md) to run under an
-[Overnet Program Runtime](docs/programs/runtime.md).
+These specifications are working drafts. Start with the [FAQ](docs/faq.md)
+for an example or see [status](docs/status.md) for which parts of these goals
+the drafts cover and how to check them.
 
 <a name="spec-document-map"></a>
 <a name="documents"></a>
 
 ## Documents
+
+The core defines shared rules. Adapters connect existing systems to Overnet.
+Server-side Overnet programs run under a supervising runtime.
 
 | Document | Defines |
 |---|---|
@@ -32,7 +42,7 @@ use the [Program Protocol](docs/programs/protocol.md) to run under an
 | [Profile contracts](docs/profile-contracts.md) | Optional machine-readable profile descriptions |
 | [IRC](docs/adapters/irc.md) | IRC mappings, authoritative channels, and server presentation |
 | [Program runtime](docs/programs/runtime.md) | Runtime responsibilities, program lifecycle, and permissions |
-| [Program live handoff](docs/programs/live-handoff.md) | Optional transfer between running program versions |
+| [Program live handoff](docs/programs/live-handoff.md) | Optional same-host replacement of a running program |
 | [Program protocol](docs/programs/protocol.md) | Framing, messages, and handshake |
 | [Program services](docs/programs/services.md) | Runtime service methods |
 | [Design decisions](docs/decisions.md) | Rationale and alternatives |

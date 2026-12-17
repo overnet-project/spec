@@ -1,6 +1,6 @@
 # Overnet User Agent Specification
 
-Working draft, 2026-09-11. Requirements below are normative unless marked
+Working draft, 2026-12-17. Requirements below are normative unless marked
 informative. This draft defines browser binding version 1; it is an
 implementation target, not a claim that existing clients implement every rule.
 
@@ -54,9 +54,9 @@ Informative implementation boundaries:
 | Application SDK | A convenience wrapper around the public browser messages |
 
 These responsibilities can be modules in one implementation. Protocol rules do
-not depend on browser UI or storage APIs. Applications own their connections,
-data, and behavior. This binding does not expose a generic signing API, route all
-application traffic, or expose the [program runtime](programs/runtime.md).
+not depend on browser UI or storage APIs. Applications manage their own
+connections and behavior. This binding does not route application traffic
+or expose a generic signing API or the [program runtime](programs/runtime.md).
 
 <a name="spec-named-channel-provisioning-in-version-1"></a>
 <a name="21-named-channel-provisioning-in-version-1"></a>
@@ -82,6 +82,37 @@ public binding with its own approval semantics. A request for such an operation
 in version 1 MUST fail with `protocol.unknown_method`; it MUST NOT be translated
 into authentication or generic signing.
 
+<a name="spec-workspaces"></a>
+
+### 2.2 Optional workspaces (informative)
+
+A workspace is a way to organize information and tools from several services.
+It can be part of a browser or another client. The sign-in binding works
+without one. It provides no workspace storage, synchronization, export, or
+connector API.
+
+For a workspace that supports [switching tools](core.md#spec-export-and-migration),
+keep these categories separate.
+
+| State | What a switch should do |
+|---|---|
+| Personal notes, preferences, organization and references | Carry what the user chooses and may share. A reference can survive loss of access to its target. Treat a link containing an access token as a credential. |
+| Cached or shared material | Check permission to copy it. Preserve source, attribution, evidence and limitations. Before treating an external attribution as authoritative, the receiving tool [verifies it](core.md#spec-adapter-provenance-verification) under its own trust policy. |
+| Keys, sessions and approvals | Exclude credentials, active sessions and remembered permissions. Use the agent’s separate [identity restore](auth.md#spec-identity-backup) when needed. |
+| Pending writes | An imported draft or queued reply does not authorize sending it. |
+
+Give each connector only the access it needs. Importing data or showing
+two sources together does not authorize publishing anything, sharing data
+between sources or disclosing a link between identities. Before sharing or
+[writing back](core.md#spec-adapter-directionality), make the destination,
+account, audience and content clear and obtain the [relevant approval](core.md#spec-user-consent).
+
+If a path cannot provide the requested privacy, stop and explain the
+difference. For example, sending through an ordinary mail gateway that can
+read the text requires a separate choice from sending an end-to-end
+encrypted message. An external service can still restrict export, log
+activity or retain copies.
+
 <a name="spec-caller-and-approval-boundary"></a>
 <a name="3-caller-and-approval-boundary"></a>
 
@@ -92,6 +123,12 @@ MUST derive the caller's origin from browser-provided document information. It
 MUST reject opaque origins and requests from subframes. The origin is the
 serialized scheme, host, and port; paths and display names do not distinguish
 applications.
+
+For example, two tools served from different paths on the same origin in
+one profile share a caller identity. Even replacing the software at that
+origin can leave a remembered approval applicable if all policy conditions
+still match. The binding cannot isolate such tools or the scripts in one
+document from each other.
 
 The requesting program identity used for agent policy MUST be derived from the
 local browser profile and actual origin, with distinct callers remaining

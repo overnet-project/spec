@@ -83,14 +83,16 @@ Where:
 
 ### 5.2 Example Frame
 
-The following is an informative framing example:
+This informative example frames a ready notification after successful
+initialization.
 
 ```text
-25
-{"type":"hello","id":"1"}
+48
+{"type":"notification","method":"program.ready"}
 ```
 
-In a real frame, the `25` length value MUST equal the exact byte length of the JSON payload.
+The length MUST equal the exact byte length of the JSON payload. Here the
+payload is 48 bytes, with no trailing newline.
 
 ### 5.3 Framing Errors
 
@@ -270,6 +272,12 @@ Implementations MAY terminate the session immediately after detecting a fatal pr
 Each session MUST begin with a program-to-runtime hello followed by runtime-selected initialization.
 
 Normal operation MUST NOT begin until handshake completion.
+
+The handshake establishes a protocol version and a runtime session for
+one supervised instance. An asserted `program_id` gives no authority to
+act for a user. Successful initialization and readiness alone demonstrate
+neither compatibility with an application profile nor the ability to
+preserve its state during replacement.
 
 ### 9.2 Program `program.hello` Notification
 

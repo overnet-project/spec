@@ -65,6 +65,22 @@
         "destination_provisioned": true
       },
       {
+        "id": "destination-would-expose-restricted-history",
+        "operation": "transfer_history",
+        "from": "suspended",
+        "requested_authority": "host-b",
+        "source_fenced": true,
+        "destination_provisioned": true,
+        "required_restricted_bytes": 128,
+        "destination_may_receive": true,
+        "restrictions_enforced": {
+          "transfer": true,
+          "staging": true,
+          "import": true,
+          "in_service": false
+        }
+      },
+      {
         "id": "final-history-unknown",
         "operation": "activate",
         "from": "suspended",
@@ -75,6 +91,42 @@
         "maximum_pre_suspension_expiry": 1150,
         "final_history_recovered": false,
         "destination_provisioned": true
+      },
+      {
+        "id": "same-url-after-hosting-move",
+        "operation": "verify_delegated_actions",
+        "now": 1200,
+        "scope": "irc://irc.example.test/overnet",
+        "previous_assignment": {
+          "id": "commit-1",
+          "authority": "host-a",
+          "relay_url": "wss://relay.example.test/",
+          "recovered_grant": {
+            "id": "grant-a",
+            "session": "session-a",
+            "expires_at": 1300
+          },
+          "trusted_prior_acceptance": {
+            "event_id": "accepted-1",
+            "grant": "grant-a",
+            "accepted_at": 1100
+          }
+        },
+        "current_assignment": {
+          "id": "commit-3",
+          "authority": "host-b",
+          "relay_url": "wss://relay.example.test/",
+          "proof_expires_at": 1240,
+          "fresh_grant": {
+            "id": "grant-b",
+            "session": "session-b",
+            "expires_at": 1300
+          }
+        },
+        "new_actions": [
+          { "event_id": "new-1", "grant": "grant-a" },
+          { "event_id": "new-2", "grant": "grant-b" }
+        ]
       },
       {
         "id": "host-stops-conservatively",
@@ -132,10 +184,25 @@
         "require_new_session_grants": true
       },
       {
+        "id": "destination-would-expose-restricted-history",
+        "accepted": false,
+        "restricted_bytes_transferred": 0,
+        "status": "suspended"
+      },
+      {
         "id": "final-history-unknown",
         "accepted": false,
         "code": "naming.transition_denied",
         "status": "suspended"
+      },
+      {
+        "id": "same-url-after-hosting-move",
+        "historically_valid": true,
+        "replay_side_effects": false,
+        "new_actions": [
+          { "event_id": "new-1", "accepted": false },
+          { "event_id": "new-2", "accepted": true }
+        ]
       },
       {
         "id": "host-stops-conservatively",

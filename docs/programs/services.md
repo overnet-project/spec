@@ -73,6 +73,8 @@ This document uses namespaced method names of the form:
 <service>.<operation>
 ```
 
+<a name="spec-runtime-service-permissions"></a>
+
 ### 3.2 Required Permissions
 
 Each service method defined in this document is subject to runtime permission enforcement.
@@ -82,6 +84,11 @@ A runtime MUST reject a method call when the calling program instance lacks the 
 Permission enforcement MUST fail closed. If a runtime cannot determine the required permission for a service method, it MUST reject the call rather than dispatch it without enforcement.
 
 This document names baseline permission identifiers. A runtime MAY define more specific internal permissions, but it MUST preserve the baseline semantics defined here.
+
+The permission covers a runtime operation. For example, `adapters.use`
+allows mapping an external observation. It confers no right to post back
+to that source. Likewise, `subscriptions.read` does not put an instance
+inside a [message’s plaintext trust boundary](../private-messaging.md#spec-message-privacy).
 
 ### 3.3 Result Shape
 
@@ -223,6 +230,8 @@ The program MUST NOT be able to extend the lifetime or broaden the audience of a
 
 The runtime remains authoritative for handle validity even if the program presents an `expires_at` value that appears current.
 
+<a name="spec-secret-access"></a>
+
 ### 5.6 Access Control and Name Enumeration
 
 The `secrets.read` permission authorizes access to the secrets service family, not unconditional access to every secret name known to the runtime.
@@ -350,11 +359,14 @@ The runtime MUST NOT persist raw secret plaintext in baseline runtime-managed:
 
 If the runtime must materialize plaintext in memory in order to complete a runtime-managed operation, it SHOULD minimize the scope and lifetime of that plaintext as much as practical.
 
-### 5.12 Bearer-Capability and Transport Considerations
+<a name="512-bearer-capability-and-transport-considerations"></a>
 
-Secret handles are bearer capabilities.
+### 5.12 Secret Handle and Transport Considerations
 
-Any program that possesses a valid handle may be able to cause the runtime to consume the associated secret within the handle's allowed audience.
+A valid handle lets the authorized instance request use of a secret within
+the handle’s audience. The runtime still checks the instance, any bound
+purpose, expiry and revocation. Copying a handle to a replacement instance
+does not transfer access.
 
 Therefore:
 
@@ -601,6 +613,11 @@ Successful result:
 | `message` | string | no | Relay-provided status message when available |
 
 The runtime MUST pass the supplied event object to the underlying Nostr publish operation without adding Overnet-specific semantic interpretation.
+
+Here `ok = true` reports completion of the runtime call. The separate
+`accepted` field reports the destination relay’s decision.
+[Overnet emission](#spec-overnet-data-emission-services) reports runtime
+acceptance and does not imply publication to any relay.
 
 ### 9.4 `nostr.query_events`
 
@@ -1125,8 +1142,9 @@ and durably maintain the resolution checkpoints required by the naming
 specification. It MAY reuse an unexpired verified result under those rules.
 Caller-supplied keys, URLs, histories, or trust overrides are invalid parameters.
 
-A completed resolution returns `ok = true` with `result.outcome` from naming
-[Nostr Relay Services](#spec-nostr-relay-services). This includes negative semantic outcomes such as `not_found`,
+A completed resolution returns `ok = true` with `result.outcome` from
+[Consumer Resolution and Caching](../naming.md#spec-consumer-resolution-and-caching).
+This includes negative semantic outcomes such as `not_found`,
 `conflict`, and `unavailable`; `ok` alone does not authorize routing. The result
 also contains `namespace_id` and, when normalization succeeded, canonical
 `name`. An invalid name produces `outcome = invalid` without a canonical name.

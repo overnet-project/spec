@@ -13,7 +13,11 @@ This document defines only the Overnet core.
 The following companion specifications are especially relevant to the current draft:
 
 - [Overnet Relay Specification](relay.md), which defines the first concrete relay metadata, query, subscription, and derived-object read surface
+- [Authentication](auth.md) and [User Agent](user-agent.md), which define sign-in, scoped session grants, and client bindings
+- [Client Transport](transport.md), which defines the scope of selected Tor connections
 - [Overnet Private Messaging Specification](private-messaging.md), which defines encrypted relay-carried private direct messaging
+- [Naming and Hosting Authority](naming.md), which defines optional namespace registration and planned hosting transfers
+- [Profile Contract Specification](profile-contracts.md), which describes machine-readable profile semantics
 - [Overnet Program Runtime Specification](programs/runtime.md), which defines the runtime/program boundary for runnable Overnet programs
 - [Overnet Program Protocol Specification](programs/protocol.md), which defines the framed program/runtime wire protocol
 - [Overnet Program Services Specification](programs/services.md), which defines the baseline runtime-managed service methods
@@ -38,10 +42,11 @@ self-hosted deployments. Adapters connect existing systems through explicit,
 auditable mappings that disclose translation limitations. Companion
 specifications define application behavior and end-to-end encryption.
 
-The design goals are software freedom, decentralization, permissionless
-participation, user control, and operator choice. A small shared core lets
-applications interoperate without depending on one provider or repeatedly
-rebuilding identity, trust, and integration mechanisms.
+The [three pillars](decisions.md#spec-three-pillars) aim to give people a
+choice of tools, communities control of their rules, and providers control of
+the resources they contribute. A small shared core supports permissionless
+publication without a central authority. Each service can still control what
+it accepts, stores, and serves. Profiles define who may act on shared objects.
 
 ### 1.2 Scope
 
@@ -180,9 +185,12 @@ An adapter does not imply perfect equivalence between the two systems. Where the
 
 #### 3.1.6 Operator
 
-An operator is the person, organization, or administrative authority that controls the deployment, administration, or policy of an Overnet deployment.
-
-An operator may define local policy, retention rules, access controls, rate limits, moderation rules, storage classes, or deployment topology, subject to the interoperability requirements of this specification.
+An operator is the person or organization responsible for running a service
+or component. Operators may set local policies for retention, access, rate
+limits, moderation, storage, and deployment, subject to this specification’s
+interoperability requirements. These policies govern their own resources.
+Authority to change shared objects follows the
+[authorization rules](#spec-authentication-and-baseline-authorization).
 
 Not every Overnet component has a distinct operator as a separate role. For example, an adapter may exist only as embedded library code inside an application, in which case any relevant operational control belongs to the enclosing deployment rather than to a separate adapter operator.
 
@@ -361,6 +369,8 @@ A single deployment MAY implement more than one role.
 
 An [Overnet program](#spec-overnet-program) may participate in one or more of these roles.
 
+<a name="spec-trust-boundaries"></a>
+
 ### 4.3 Trust Boundaries
 
 The client trust boundary is where identities are controlled and authenticated actions are initiated.
@@ -370,6 +380,11 @@ The relay trust boundary is where validation, policy enforcement, storage policy
 The adapter trust boundary is where external identities, permissions, objects,
 and events are mapped into Overnet semantics. Its fidelity and provenance
 requirements are defined in [Adapter Fidelity Principles](#spec-adapter-fidelity-principles) and [Provenance](#spec-required-fields-provenance).
+
+Roles can coincide in one deployment. Each authorization still depends on
+the rules for that action. For example, an operator can refuse to store a
+room’s messages. Changing who belongs to the room requires authority under
+the application’s rules, even on a server the operator controls.
 
 When an applicable companion specification defines end-to-end encrypted content, plaintext trust is limited to the authorized endpoints that hold the required decryption keys. Relays, generic transport services, and ordinary storage nodes MUST be treated as opaque ciphertext carriers unless the applicable companion specification explicitly defines a trusted-decryption role.
 
@@ -398,6 +413,8 @@ An [Overnet program](#spec-overnet-program) can use an adapter, but the adapter 
 
 Adapter specifications define source-system mapping semantics. Programs implement the core and any companion specifications they claim to support. The [Program Runtime](programs/runtime.md) defines how programs run.
 
+<a name="spec-adapter-directionality"></a>
+
 ### 4.5.2 Adapter Directionality
 
 Where the external system, trust model, and deployment scope permit semantically honest two-way interoperability, an adapter specification SHOULD aim to define both directions of the mapping:
@@ -408,6 +425,11 @@ Where the external system, trust model, and deployment scope permit semantically
 Bi-directionality is not required when a reverse mapping would be misleading, unsafe, materially lossy, operationally out of scope, or unsupported by the source system.
 
 If a companion adapter specification intentionally defines only one direction, or only a partial reverse mapping, it SHOULD say so explicitly and identify the omitted direction or class of operations.
+
+Reading an external item or verifying the adapter’s attribution gives no
+permission to write back. A reply needs authorization for the acting account,
+action, and destination under the applicable mapping and the external system’s
+rules.
 
 <a name="spec-adapter-fidelity-principles"></a>
 <a name="46-adapter-fidelity-principles"></a>
@@ -474,9 +496,7 @@ The core MUST allow independent operators to apply local policy, retention, and 
 
 ### 5.9 End-to-End Encryption as a First-Class Capability
 
-Overnet fully supports end-to-end encryption as a first-class capability.
-
-This means the core MUST allow companion specifications to define encrypted application data and encrypted workflows without breaking:
+The core MUST allow companion specifications to define encrypted application data and encrypted workflows while preserving the following properties.
 
 - core identity and signature semantics
 - provenance requirements
@@ -510,17 +530,22 @@ Overnet defines three Nostr event kinds:
 
 | Kind | Name | Nostr behavior |
 |------|------|----------------|
-| 7800 | Overnet Event | Regular (stored, never replaced) |
+| 7800 | Overnet Event | Regular (no replacement) |
 | 37800 | Overnet State | Parameterized replaceable (latest per pubkey + `d` tag) |
-| 7801 | Overnet Removal | Regular (stored, never replaced) |
+| 7801 | Overnet Removal | Regular (no replacement) |
 
 **Kind 7800 (Overnet Event)** is used for immutable event log entries: messages, comments, actions, mutations, and other events that accumulate over time.
 
-**Kind 37800 (Overnet State)** is used for current state of single-author objects: profiles, settings, adapter mappings, and any object where one pubkey owns the canonical latest state. The Nostr `d` tag MUST be set to the object identifier. A kind `37800` event MUST include exactly one `d` tag. Because this kind is parameterized replaceable, Nostr relays will automatically retain only the latest event per pubkey and `d` tag combination.
+**Kind 37800 (Overnet State)** represents the current state of a single-author
+object, such as a profile, settings, or an adapter mapping. The Nostr `d` tag
+MUST be set to the object identifier. A kind `37800` event MUST include
+exactly one `d` tag. A relay may discard earlier versions for the same
+pubkey and `d` tag.
 
 **Kind 7801 (Overnet Removal)** is used for tombstone events that mark an object or prior event as removed. A kind `7801` event MUST use `overnet_et` value `"core.removal"`. A kind `7801` event MUST include exactly one `e` tag identifying the Nostr event ID being tombstoned. The `body` field of a kind `7801` event MUST be an empty JSON object.
 
-These kind numbers are working values subject to change before registration with the Nostr kind registry.
+None of these kinds guarantees retention or a complete history. The numbers
+are working values subject to change before registration with the Nostr kind registry.
 
 The content of an Overnet core event MUST be a JSON string conforming to the content schema defined in [Required Fields](#spec-required-fields).
 
@@ -547,7 +572,9 @@ Every Overnet core event MUST include the following tags:
 
 The core-defined tags `overnet_v`, `overnet_et`, `overnet_ot`, and `overnet_oid` are singular. An Overnet core event MUST NOT include more than one instance of any of those tags.
 
-Tag names use the `overnet_` prefix to avoid collision with Nostr core tags and other protocols. Nostr relays can filter on these tags without parsing the event content.
+Tag names use the `overnet_` prefix to avoid collisions. Relays that support
+the [Overnet query filters](relay.md#spec-event-query-filters) can filter
+on these tags without parsing event content.
 
 Every Overnet core event MUST also include the following single-letter compatibility mirror tags:
 
@@ -589,12 +616,14 @@ The following fields are carried by the Nostr event structure itself and MUST NO
 
 #### 6.3.2 Required Content Fields
 
-The Nostr event `content` field MUST be a JSON string that decodes to an object with the following structure:
+The Nostr event `content` field MUST be a JSON string that decodes to an
+object containing `provenance` and `body`. This example shows the decoded
+content of a native removal.
 
 ```json
 {
-  "provenance": { ... },
-  "body": { ... }
+  "provenance": { "type": "native" },
+  "body": {}
 }
 ```
 
@@ -635,7 +664,7 @@ below carries this information in core events.
     "protocol": "irc",
     "origin": "irc.libera.chat/#overnet",
     "external_identity": "someircnick",
-    "limitations": ["unsigned", "no_edit_history"]
+    "limitations": ["unsigned", "no_edit_history", "synthetic_identity"]
   }
 }
 ```
@@ -674,7 +703,8 @@ The following limitation identifiers are defined by the core. Adapter specificat
 
 #### 6.3.5 Complete Event Examples
 
-This section is informative. It shows complete Nostr events conforming to the Overnet core profile.
+This section is informative. It shows event structure with abbreviated
+identifiers, keys, and signatures. The examples are not verifiable events.
 
 *Example 1. A native Overnet Event (kind 7800) representing a chat message:*
 
@@ -701,7 +731,7 @@ This section is informative. It shows complete Nostr events conforming to the Ov
 
 In this example:
 
-- `kind` is 7800 (Overnet Event), so the relay stores it as a regular immutable event.
+- `kind` is 7800 (Overnet Event). The event is immutable and subject to the relay’s retention policy.
 - `overnet_v` identifies the core spec version. A relay can filter for all Overnet 0.1.0 events.
 - `overnet_et` is `"chat.message"`, defined by a chat profile (not the core).
 - `overnet_ot` and `overnet_oid` identify the object this event pertains to — a chat channel with a UUID.
@@ -720,13 +750,13 @@ In this example:
     ["overnet_v", "0.1.0"],
     ["overnet_et", "chat.message"],
     ["overnet_ot", "chat.channel"],
-    ["overnet_oid", "irc:libera.chat:#overnet"],
+    ["overnet_oid", "irc:irc.libera.chat:#overnet"],
     ["v", "0.1.0"],
     ["t", "chat.message"],
     ["o", "chat.channel"],
-    ["d", "irc:libera.chat:#overnet"]
+    ["d", "irc:irc.libera.chat:#overnet"]
   ],
-  "content": "{\"provenance\":{\"type\":\"adapted\",\"protocol\":\"irc\",\"origin\":\"irc.libera.chat/#overnet\",\"external_identity\":\"alice\",\"limitations\":[\"unsigned\",\"no_edit_history\"]},\"body\":{\"text\":\"Hello from IRC!\"}}",
+  "content": "{\"provenance\":{\"type\":\"adapted\",\"protocol\":\"irc\",\"origin\":\"irc.libera.chat/#overnet\",\"external_identity\":\"alice\",\"limitations\":[\"unsigned\",\"no_edit_history\",\"synthetic_identity\"]},\"body\":{\"text\":\"Hello from IRC!\"}}",
   "sig": "d5e6f7..."
 }
 ```
@@ -735,8 +765,8 @@ In this example:
 
 - `pubkey` is the adapter's Nostr key, not the original IRC user's.
 - `provenance.external_identity` is `"alice"`, the IRC nickname.
-- `provenance.limitations` declares that the original message has no cryptographic signature and edit history is not available.
-- `overnet_oid` uses a protocol-scoped identifier (`irc:libera.chat:#overnet`) as defined by the IRC adapter spec.
+- `provenance.limitations` records the unsigned message, unavailable edit history and nickname without an authenticated account.
+- The identifier `irc:irc.libera.chat:#overnet` and the origin use the same network, `irc.libera.chat`, under the [IRC mapping](adapters/irc.md#spec-channel-object).
 
 *Example 3. An Overnet State event (kind 37800) representing a user profile:*
 
@@ -763,9 +793,9 @@ In this example:
 
 In this example:
 
-- `kind` is 37800 (Overnet State). The relay keeps only the latest event per pubkey + `d` tag.
+- `kind` is 37800 (Overnet State). The replacement key is the combination of kind, pubkey, and `d` tag.
 - The `d` tag is set to the object identifier, as required by [Canonical Event Representation](#spec-canonical-event-representation) for kind 37800.
-- Publishing a new event with the same `kind`, `pubkey`, and `d` tag replaces this one on any NIP-01 relay.
+- A relay accepting a newer version can discard this one. Publication to one relay does not update other copies.
 
 *Example 4. An Overnet Removal event (kind 7801):*
 
@@ -796,7 +826,7 @@ In this example:
 - `kind` is 7801 (Overnet Removal).
 - The `e` tag references the Nostr event ID of the event being removed, using the standard Nostr event reference tag.
 - `overnet_et` is `"core.removal"`, a core-defined event type.
-- `overnet_ot` and `overnet_oid` identify the object whose event history is being tombstoned.
+- `overnet_ot` and `overnet_oid` identify the object. Only the referenced event is targeted.
 - The `body` is empty; the removal's meaning comes from the reference, not from payload data.
 
 *Example 5. An Overnet delegation event authorizing delegated removal for one object:*
@@ -864,6 +894,10 @@ Core reference relationships include at least:
 - reference indicating revision, supersession, replacement, or removal relationships
 
 Profiles MAY define additional reference types.
+
+A core reference identifies a target. It guarantees neither availability
+nor permission to retrieve it. Sharing the reference can itself reveal
+information about the target.
 
 ### 6.8 Metadata and Extension Fields
 
@@ -1031,7 +1065,7 @@ authority for named native objects. The optional
 An adapter authority record MUST NOT be treated as a naming registration,
 hosting assignment, or grant of application moderator rights.
 
-
+## 7. Identity, Authorization, and Trust
 
 <a name="spec-identity-model"></a>
 <a name="71-identity-model"></a>
@@ -1039,6 +1073,11 @@ hosting assignment, or grant of application moderator rights.
 ### 7.1 Identity Model
 
 Nostr public keys are the baseline identity form in the Overnet core.
+
+A person may use several keys. A valid signature establishes which key
+signed a particular event. Membership, eligibility to vote, and permission
+to make a change depend on separate rules. Core requires no registry of
+people or links between their identities.
 
 The core also allows adapted or mapped external identities through adapters, provided that such mappings carry provenance and obey the relevant adapter and profile rules.
 
@@ -1074,6 +1113,8 @@ Such identities MUST be distinguishable from ordinary user-controlled identities
 ### 7.5 Key Rotation and Revocation
 
 The core recognizes that identity material may rotate or be revoked, but this document does not define a full universal revocation system.
+
+A new key alone cannot establish succession or recover past authority.
 
 Implementations and profiles MAY define additional mechanisms for continuity, revocation signaling, or local trust policy.
 
@@ -1188,6 +1229,8 @@ A core-compliant implementation MUST support retrieval by reference and baseline
 The core defines subscriptions as a standard operation.
 
 A core-compliant implementation MUST support baseline subscription semantics for matching updates. Profiles MAY refine subscription behavior.
+
+<a name="spec-delivery-outcomes"></a>
 
 ### 8.6 Acknowledgements and Delivery Outcomes
 
@@ -1322,9 +1365,16 @@ A client MAY operate with partial or cached state while offline.
 
 Upon reconnection, a client SHOULD use baseline query and subscription semantics to reconcile state and SHOULD avoid treating stale cached data as authoritative when fresher data is available.
 
+<a name="spec-user-consent"></a>
+
 ### 10.6 User Consent and Security-Sensitive Actions
 
 A client SHOULD distinguish between ordinary read operations and operations that publish, revise, remove, delegate, or otherwise materially affect Overnet state.
+
+For example, reading a public guide can proceed without presenting a key
+where policy permits. Saving a personal note alongside it does not authorize
+publishing the note. A client can expose the acting identity, destination
+and data to be shared for approval by the user or an applicable policy.
 
 Profiles MAY define stricter requirements for user confirmation or policy-aware presentation.
 
@@ -1419,9 +1469,17 @@ Garbage collection, compaction, and storage reclamation are deployment concerns.
 
 These mechanisms MUST NOT silently change the protocol-level meaning of retained visible data.
 
+<a name="spec-export-and-migration"></a>
+
 ### 12.5 Export and Migration Considerations
 
 An implementation SHOULD preserve enough canonical event, object, reference, and provenance information to support export, migration, or rebuild of derived state where practical.
+
+This recommendation confers no right to copy restricted records or enlarge
+their audience. An importer still applies the relevant authorization,
+removal, and freshness rules. For example, a cached role assignment alone
+cannot reinstate a revoked role. Core defines no portable workspace format
+or guarantee that another application can reconstruct the original service.
 
 ### 12.6 Operator Policy Controls
 
@@ -1455,7 +1513,7 @@ Capability disclosure follows [Capability Discovery](#spec-capability-discovery)
 
 When an implementation claims support for an end-to-end encrypted companion specification, only authorized endpoints MAY access the protected plaintext for that specification.
 
-Relay acceptance, storage, forwarding, capability exposure, query support, or subscription support MUST NOT be interpreted as authorization to inspect decrypted encrypted content.
+Relay acceptance, storage, forwarding, capability exposure, query support, or subscription support MUST NOT be interpreted as authorization to inspect protected plaintext.
 
 ### 13.5 Metadata Exposure
 

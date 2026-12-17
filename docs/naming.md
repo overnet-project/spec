@@ -36,6 +36,22 @@ define automatic registrar failover, registrar key rotation, multiple active
 writers for one object, name resale or reclamation, aliases, renaming, a global
 search directory, message distribution, or archive durability.
 
+<a name="spec-community-continuity"></a>
+
+### 1.1 Community continuity (informative)
+
+This profile identifies the host authorized to serve a named object under
+a chosen registrar. The registered name is fixed for the life of the
+binding. A community may span many objects. Version 1 defines no general
+community identifier, charter, or voting procedure.
+
+| Operation | Effect on identity and authority |
+|---|---|
+| Planned hosting move | A [valid transition](#spec-suspension-transfer-and-retirement) preserves the same target, with the old writer stopped and the required state recovered. |
+| Recovery after loss | An outage appoints no successor. Resumption depends on the required keys, complete state and evidence that the old writer cannot continue. A replica alone is insufficient. |
+| Fork | A separate community starts with its own identity and join decisions. It has no claim to the existing binding, members or restricted data. |
+| [Live handoff](programs/live-handoff.md) | A running program is replaced on the same host. The naming assignment does not change. |
+
 ## 2. Relationship to Existing Specifications
 
 The [core](core.md) supplies signed events, native provenance, and the baseline
@@ -231,6 +247,11 @@ The immutable fields on later revisions are `namespace_id`, `name`,
 binding, not an implicit merge or patch. The controller list used to authorize
 an update is the preceding committed list, never the proposed list.
 
+For example, listing three council members as controllers lets **any one**
+of them request a change. The registrar still checks the transition and
+admission policy. The resulting record cannot demonstrate that a council
+majority agreed, even if the community requires that vote.
+
 ### 5.2 Registrar Commit: `naming.binding`
 
 A committed binding is signed by the namespace registrar. Its body contains
@@ -370,19 +391,33 @@ that cannot maintain that bound MUST stop authority-bearing operations.
 The registrar MUST persist the maximum issued expiry before
 returning each proof. Restart MUST NOT shorten this waiting interval.
 
-After this interval, the source is fenced by the expiry requirement. The
-destination MUST recover the final accepted application history, preserve the
-target identity and application permissions, and satisfy the application
-profile's activation checks before the registrar accepts reactivation. An
-unrecoverable source, unknown final state, or inability to establish fencing
-MUST leave the binding suspended. This version specifies planned moves, not
-automatic disaster recovery or active-active hosting.
+A move grants no additional right to copy private records, personal drafts,
+or keys. Before copying any restricted data, hosts and transfer tools MUST
+verify that each recipient may receive it and that the existing access
+rules will be enforced during transfer, staging, import and service. If
+either check fails or is inconclusive, they MUST NOT send, stage or import
+any of that data. For example, a destination that would make a members-only
+room public cannot receive its restricted history even in temporary storage.
 
-Existing authenticated sessions MUST NOT carry old endpoint-specific grants
-to the new endpoint. Applications MUST establish fresh sessions or grants for
-the newly resolved authority. The overlap waiting rule prevents conforming
-hosts from simultaneously accepting writes under old and new assignments; it
-does not constrain malicious hosts that ignore the protocol.
+After the waiting interval, the source is fenced by proof expiry. Before
+the registrar accepts reactivation, the destination MUST recover the final
+accepted application history, preserve the target identity, enforce the same
+application permissions and satisfy the profile's activation checks. If
+fencing, safe transfer of required history or complete recovery cannot be
+established, the binding MUST remain suspended. Version 1 has no option to
+discard required history and start fresh under the same binding.
+
+The commit that last activated the binding identifies the object's hosting
+assignment. Registration and each reactivation start a new assignment.
+Proof refreshes and changes to controllers or read relays while active
+leave it unchanged. After reactivation, applications MUST use fresh sessions
+for authenticated actions on that object and fresh
+[session grants](auth.md#spec-session-delegation) for delegated actions,
+even if the authority URL is unchanged.
+
+The waiting rule prevents conforming hosts from simultaneously accepting
+writes under old and new assignments. It cannot constrain malicious hosts
+that ignore the protocol.
 
 <a name="spec-registrar-operations"></a>
 <a name="8-registrar-operations"></a>
@@ -501,6 +536,13 @@ Loss of local checkpoints weakens rollback detection and MUST NOT be presented
 as continuous verification. Fresh signed proofs cannot expose a registrar's
 equivocation that the consumer has never observed.
 
+For example, a returning member can learn of a move through the configured
+registrar without consulting the old host, if the registrar remains
+reachable. The member checks the chain against the retained head. A first
+visitor starts with a configured or explicitly chosen namespace and has
+no earlier checkpoint to compare. A familiar name cannot establish a new
+trust anchor for either visitor.
+
 Consumers expose these semantic outcomes:
 
 | Outcome | Meaning and permitted use |
@@ -515,8 +557,9 @@ Consumers expose these semantic outcomes:
 | `conflict` | Verified history conflicts with itself or retained evidence; no active write route |
 | `unavailable` | Fresh complete evidence could not be obtained, including expiry or transport failure |
 
-Cached historical data MAY be displayed with its stale status. It MUST NOT
-authorize registration, hosting, or administrative writes after proof expiry.
+Cached historical data MAY be displayed with its stale status where
+application access rules permit. It MUST NOT authorize registration,
+hosting, or administrative writes after proof expiry.
 Applications MUST NOT fall back from a failed lookup to an unrelated relay,
 an independently created local channel, or a same-label namespace.
 
@@ -593,14 +636,15 @@ binding controller; changing controllers MUST NOT implicitly rewrite NIP-29
 roles. Hosting moves preserve those roles. For planned moves, the destination
 MUST import the final fenced source history and verify equivalent metadata,
 durable membership, roles, and tombstones before activation. A new empty group
-is not an acceptable replacement. Fresh session grants MUST use the exact new
-authority URL and the normal IRC authentication scope.
+is not an acceptable replacement. Fresh session grants MUST use the exact
+current authority URL and the normal IRC authentication scope.
 
 Historical snapshots and delegated events MUST be verified in their original
 accepted authority context, using the binding history and source's final
-accepted state. Import is an explicit recovery operation: replaying old grants
-as new live writes at a different URL is not a migration protocol. Historical
-signatures and actor attribution MUST be preserved.
+accepted state. The destination MUST preserve signatures and actor attribution.
+Recovered grants and acceptance evidence serve only to
+[verify past actions](auth.md#spec-delegated-action-verification) on the
+transferred channel.
 
 Frontends MUST retain `(namespace_id, object_id)` internally and use the
 assigned target `object_id` for emitted `chat.channel` object references in
@@ -645,6 +689,8 @@ implementation work that follows this specification.
 - Consensus-backed registrar and hosting implementations and automatic failover.
 - Signed automatic destination-provisioning and application-state handoff protocols.
 - Controller thresholds, recovery policies, and explicit dispute procedures.
+- Verification of community decisions across applications, including changes
+  of rules, membership eligibility, and succession.
 - Renaming, aliases, name reclamation, private directories, and namespace search.
 - Pagination, verified checkpoints, batched lookup, and longer-lived authority leases.
 - Cross-frontend message transport, retained history, replica admission, and storage guarantees.

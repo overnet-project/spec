@@ -56,7 +56,7 @@ The Overnet Program Runtime MUST be:
 This specification is designed so that:
 
 - a program may be written in any language
-- the runtime remains authoritative for validation and policy enforcement
+- the runtime enforces its service permissions and validates program output
 - programs may rely on standardized runtime services instead of implementation-local glue
 
 ## 4. Architectural Model
@@ -87,6 +87,8 @@ Multiple instances of the same Overnet program are a first-class concept.
 
 Each instance MUST be treated as a separately configured and separately supervised runtime participant, even when multiple instances share the same executable artifact.
 
+<a name="spec-runtime-validation"></a>
+
 ### 4.3 Validation Boundary
 
 Programs may emit candidate Overnet events, state, and capability advertisements.
@@ -94,6 +96,22 @@ Programs may emit candidate Overnet events, state, and capability advertisements
 The runtime MUST validate emitted Overnet data against the Overnet core and any applicable companion specifications before accepting, storing, forwarding, or exposing that data as valid runtime output.
 
 Programs MUST NOT be treated as authoritative validators of their own emitted Overnet data.
+
+<a name="spec-hosting-a-program"></a>
+
+### 4.4 Hosting a program (informative)
+
+The operator chooses which programs run and what resources each can use.
+Application rules determine whose actions those programs can perform.
+For example, permission to publish a signed request cannot make the host
+a controller of the [named object](../naming.md#spec-change-request-namingchange).
+
+Before accepting a workload, agree on its purpose, limits on computation,
+storage and network access, and how to stop it. Isolate it from unrelated
+workloads. Runtime service permissions alone do not sandbox a process or
+constrain all its network traffic. A host that can inspect plaintext or
+use keys needs explicit trust for that work. Offering capacity for a public
+mirror implies no such trust.
 
 ## 5. Transport and Session Model
 
@@ -373,14 +391,12 @@ These outputs remain subject to runtime validation and policy enforcement.
 
 ### 9.2 Candidate Output
 
-Program-emitted Overnet data is candidate output until accepted by the runtime.
-
-The runtime MAY reject candidate output that fails:
-
-- core validation
-- companion-spec validation
-- permission checks
-- runtime policy
+Program-emitted Overnet data is candidate output until accepted by the
+runtime. Acceptance requires [validation](#spec-runtime-validation) and the
+[permissions](services.md#spec-runtime-service-permissions) of the emitting
+instance. The runtime MAY reject otherwise valid output under local policy.
+Acceptance by the runtime does not establish that a relay or application
+will accept the same data.
 
 ### 9.3 Capability Advertisements
 
@@ -405,7 +421,9 @@ Permissions MAY govern access to:
 - emission of specific classes of output
 - other runtime services defined by later specifications
 
-For secrets, coarse service-family permission is not sufficient by itself for a production-oriented runtime. A runtime SHOULD also enforce per-secret authorization policy.
+The baseline secrets service requires
+[per-secret authorization](services.md#spec-secret-access) in addition to
+service-family permissions.
 
 ### 10.3 Least Privilege
 
@@ -413,7 +431,9 @@ A runtime SHOULD grant programs only the permissions needed for their declared p
 
 ## 11. Networking Responsibility
 
-Outbound networking is the responsibility of the program, not the baseline runtime.
+The program is responsible for its own outbound connections. Where it uses
+[runtime-mediated relay operations](services.md#spec-nostr-relay-services),
+it still selects the destination and interprets the results.
 
 This specification does not require the runtime to proxy or mediate all outbound network access on behalf of programs.
 
@@ -465,7 +485,6 @@ Therefore:
 - secret access MUST be mediated by the runtime
 - raw secret plaintext SHOULD NOT be returned over the baseline program protocol
 - issued secret handles SHOULD be short-lived and narrowly scoped
-- per-secret authorization SHOULD be enforced in addition to coarse service-family permissions
 - raw secret plaintext MUST NOT be stored in ordinary runtime-managed configuration or storage surfaces exposed to programs
 - this specification does not require or assume portable guaranteed zeroization of plaintext inside high-level runtime implementations
 - production-oriented runtimes MUST rely primarily on plaintext avoidance, least privilege, isolation of secret consumers, revocation, rotation, and audit rather than on assumed memory scrubbing guarantees

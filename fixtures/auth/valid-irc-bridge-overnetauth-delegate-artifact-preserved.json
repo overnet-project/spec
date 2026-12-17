@@ -5,8 +5,8 @@
       "type": "nostr.event",
       "format": "nostr.event",
       "value": {
-        "id": "3f45bf4c8a4c0b037fb9d1a8fd8514b4d2cbf737fd6ce55d89a2e44a370d8d7f",
-        "pubkey": "274722f14ff06e2a790322ae1cee2d28c9cb0ffcd18d78d3bc7cca3f19e9764d",
+        "id": "29d290d0393c28976c2b593cc62faf124663679fffacb14b1838aad3772b0774",
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
         "created_at": 1744301100,
         "kind": 14142,
         "tags": [
@@ -17,7 +17,7 @@
           ["expires_at", "1744304600"]
         ],
         "content": "",
-        "sig": "13c5f6d26ed6dd861ab5d417f17405b92c2d8268cb6a39a61fe2a62fc97fece877f9d0aa57bdc0f1ddc048fa0f0250555f728e678ff85afc40c2b16e9db7bc8a"
+        "sig": "eddf21d2914b928e989d2eb04c30e3d3ab7c50386eba9ac2f2ccec1249895df1847e97235e09bcf3644b41331fca6bc2199a4d204222381112eab5eb0ace429e"
       }
     },
     "bridge": {
@@ -35,8 +35,8 @@
       "type": "nostr.event",
       "format": "nostr.event",
       "value": {
-        "id": "3f45bf4c8a4c0b037fb9d1a8fd8514b4d2cbf737fd6ce55d89a2e44a370d8d7f",
-        "pubkey": "274722f14ff06e2a790322ae1cee2d28c9cb0ffcd18d78d3bc7cca3f19e9764d",
+        "id": "29d290d0393c28976c2b593cc62faf124663679fffacb14b1838aad3772b0774",
+        "pubkey": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa",
         "created_at": 1744301100,
         "kind": 14142,
         "tags": [
@@ -47,7 +47,7 @@
           ["expires_at", "1744304600"]
         ],
         "content": "",
-        "sig": "13c5f6d26ed6dd861ab5d417f17405b92c2d8268cb6a39a61fe2a62fc97fece877f9d0aa57bdc0f1ddc048fa0f0250555f728e678ff85afc40c2b16e9db7bc8a"
+        "sig": "eddf21d2914b928e989d2eb04c30e3d3ab7c50386eba9ac2f2ccec1249895df1847e97235e09bcf3644b41331fca6bc2199a4d204222381112eab5eb0ace429e"
       }
     }
   }
