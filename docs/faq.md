@@ -63,7 +63,9 @@ The [transport draft](transport.md) describes how an app can send selected conne
 
 That depends on the service. One person might run the server and the community. Another community might give those jobs to different people. A relay operator can decide what their relay accepts and stores. That alone gives them no say in who can join a room.
 
-There’s no single moderator for all of Overnet. The [IRC draft](adapters/irc.md) describes specific ways to check room permissions. The club’s election and a move that works across different forum apps are still [design goals](decisions.md#spec-three-pillars).
+There’s no single moderator for all of Overnet. If one service bans you, that ban doesn’t automatically apply to an unrelated service. If the club moves its forum to a new host, the club’s own bans still apply.
+
+The [IRC draft](adapters/irc.md) describes specific ways to check room permissions. The club’s election and a move that works across different forum apps are still [design goals](decisions.md#spec-three-pillars).
 
 ## What does Overnet give application developers?
 
