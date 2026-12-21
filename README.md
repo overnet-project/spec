@@ -89,12 +89,6 @@ duplicate anchors, and number-based section references. Run it locally with Pyth
 python3 tools/check-spec-links.py
 ```
 
-Overnet repositories share [one Markdown lint workflow](.github/workflows/markdown-lint.yml)
-and [one rule set](.markdownlint.yaml). It checks headings, links, and tables
-in tracked Markdown, including READMEs, but skips vendored dependencies. It
-does not rewrap prose. Consumers call the workflow at `@main`: update the
-rules or linter version here, and their next run uses the change.
-
 ## Related Repositories
 
 - [overnet-perl](https://github.com/overnet-project/overnet-perl): Perl core,
