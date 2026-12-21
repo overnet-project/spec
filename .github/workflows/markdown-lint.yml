@@ -1,0 +1,44 @@
+name: Markdown lint
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the documents being reviewed
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: documents
+          persist-credentials: false
+      - name: Check out the matching shared rules
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: policy
+          persist-credentials: false
+          sparse-checkout: .markdownlint.yaml
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Lint tracked Markdown
+        # Run npm outside the checkout under review; use only the shared config.
+        working-directory: policy
+        shell: bash
+        run: |
+          git -C ../documents ls-files -z -- '*.md' \
+            ':(exclude,glob)**/node_modules/**' ':(exclude,glob)**/vendor/**' |
+          while IFS= read -r -d '' file; do
+            path="$GITHUB_WORKSPACE/documents/$file"
+            if [[ -f "$path" && ! -L "$path" ]]; then
+              printf '%s\0' "$path"
+            fi
+          done |
+          xargs -0 -r npx --yes markdownlint-cli@0.50.1 --config .markdownlint.yaml --ignore-path /dev/null --

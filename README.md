@@ -89,14 +89,6 @@ duplicate anchors, and number-based section references. Run it locally with Pyth
 python3 tools/check-spec-links.py
 ```
 
-CI also runs `markdownlint-cli2` with a small rule set for headings, links, and
-tables. It does not enforce line length or reformat documents. To run the same
-lint locally with Node.js 22 or newer:
-
-```sh
-npx --yes markdownlint-cli2@0.24.1
-```
-
 ## Related Repositories
 
 - [overnet-perl](https://github.com/overnet-project/overnet-perl): Perl core,
