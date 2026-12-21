@@ -22,13 +22,23 @@ jobs:
           ref: ${{ job.workflow_sha }}
           path: policy
           persist-credentials: false
-          sparse-checkout: |
-            .markdownlint-cli2.yaml
-            tools/lint-markdown.py
+          sparse-checkout: .markdownlint.yaml
           sparse-checkout-cone-mode: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           package-manager-cache: false
       - name: Lint tracked Markdown
-        run: python3 policy/tools/lint-markdown.py documents
+        # Run npm outside the checkout under review; use only the shared config.
+        working-directory: policy
+        shell: bash
+        run: |
+          git -C ../documents ls-files -z -- '*.md' \
+            ':(exclude,glob)**/node_modules/**' ':(exclude,glob)**/vendor/**' |
+          while IFS= read -r -d '' file; do
+            path="$GITHUB_WORKSPACE/documents/$file"
+            if [[ -f "$path" && ! -L "$path" ]]; then
+              printf '%s\0' "$path"
+            fi
+          done |
+          xargs -0 -r npx --yes markdownlint-cli@0.50.1 --config .markdownlint.yaml --ignore-path /dev/null --

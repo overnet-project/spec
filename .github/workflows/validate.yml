@@ -7,7 +7,7 @@ on:
       - '.github/workflows/validate.yml'
       - '.github/workflows/markdown-lint.yml'
       - '**/*.md'
-      - '.markdownlint-cli2.yaml'
+      - '.markdownlint.yaml'
       - 'fixtures/**'
       - 'schemas/**'
       - 'tools/**'

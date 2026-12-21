@@ -90,16 +90,10 @@ python3 tools/check-spec-links.py
 ```
 
 Overnet repositories share [one Markdown lint workflow](.github/workflows/markdown-lint.yml)
-and [one rule set](.markdownlint-cli2.yaml). It checks headings, links, and tables
+and [one rule set](.markdownlint.yaml). It checks headings, links, and tables
 in tracked Markdown, including READMEs, but skips vendored dependencies. It
 does not rewrap prose. Consumers call the workflow at `@main`: update the
 rules or linter version here, and their next run uses the change.
-
-To run the same check locally with Node.js 22 or newer:
-
-```sh
-python3 tools/lint-markdown.py .
-```
 
 ## Related Repositories
 
