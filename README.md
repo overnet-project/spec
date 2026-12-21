@@ -89,12 +89,16 @@ duplicate anchors, and number-based section references. Run it locally with Pyth
 python3 tools/check-spec-links.py
 ```
 
-CI also runs `markdownlint-cli2` with a small rule set for headings, links, and
-tables. It does not enforce line length or reformat documents. To run the same
-lint locally with Node.js 22 or newer:
+Overnet repositories share [one Markdown lint workflow](.github/workflows/markdown-lint.yml)
+and [one rule set](.markdownlint-cli2.yaml). It checks headings, links, and tables
+in tracked Markdown, including READMEs, but skips vendored dependencies. It
+does not rewrap prose. Consumers call the workflow at `@main`: update the
+rules or linter version here, and their next run uses the change.
+
+To run the same check locally with Node.js 22 or newer:
 
 ```sh
-npx --yes markdownlint-cli2@0.24.1
+python3 tools/lint-markdown.py .
 ```
 
 ## Related Repositories
