@@ -12,7 +12,7 @@ use strict;
 use warnings;
 
 use File::Find;
-use FindBin qw($RealBin);
+use FindBin  qw($RealBin);
 use JSON::PP ();
 
 my $json = JSON::PP->new;
@@ -62,12 +62,13 @@ sub check_fixture {
 
     my $expected = $data->{expected};
     if (ref $expected eq 'HASH') {
-        my @valid_keys = sort grep { /_valid\z/ } keys %$expected;
+        my @valid_keys = sort grep {/_valid\z/} keys %$expected;
         for my $key (@valid_keys) {
             if (!JSON::PP::is_bool($expected->{$key})) {
                 push @errors, "$path: expected.$key must be a JSON boolean";
             }
         }
+
         # Only infer a filename verdict when overnet_valid is the sole
         # validity dimension. Other families name the specific check.
         if (@valid_keys == 1 && JSON::PP::is_bool($expected->{overnet_valid})) {
@@ -89,7 +90,7 @@ sub check_fixture {
 my $root = "$RealBin/..";
 chdir $root or die "Cannot enter Spec checkout '$root': $!\n";
 die "Spec checkout is missing its fixtures directory\n" unless -d 'fixtures';
-die "Spec checkout is missing its schemas directory\n" unless -d 'schemas';
+die "Spec checkout is missing its schemas directory\n"  unless -d 'schemas';
 
 my $fixture_count = 0;
 find(
@@ -121,7 +122,7 @@ if (-d 'schemas') {
 }
 
 push @errors, "No fixture JSON files validated" unless $fixture_count;
-push @errors, "No schema JSON files validated" unless $schema_count;
+push @errors, "No schema JSON files validated"  unless $schema_count;
 
 if (@errors) {
     print STDERR "$_\n" for @errors;
