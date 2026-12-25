@@ -415,6 +415,13 @@ for authenticated actions on that object and fresh
 [session grants](auth.md#spec-session-delegation) for delegated actions,
 even if the authority URL is unchanged.
 
+When the [relay admission capability](relay.md#spec-irc-admission-endpoint)
+is used, the verified `authority.relay_url` selects the admitted view.
+The host and frontend MUST scope live routing, subscriptions and activation
+to the target and assignment. Preserve previous assignments only as
+historical context. If the URL and key stay the same across a move, the
+new activation commit still invalidates the previous live context.
+
 The waiting rule prevents conforming hosts from simultaneously accepting
 writes under old and new assignments. It cannot constrain malicious hosts
 that ignore the protocol.

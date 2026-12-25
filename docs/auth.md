@@ -638,6 +638,16 @@ signed grant before authorizing new delegated actions on that object,
 even at the same URL. The authority MUST associate the grant with the
 object's verified hosting assignment in trusted session state.
 
+For [resource-scoped relay admission](relay.md#spec-resource-admission),
+this check applies from the **first** named assignment. The host MUST
+require trusted activation for the exact resource, assignment and grant
+ID. Match the signed fields above against the independently established
+session, including the expected service scope. Neither the grant's own
+tags nor successful publication establish that context. A service MUST
+NOT extend an activation to a second resource by matching URL, signer or
+group name. Static bindings MAY explicitly cover multiple groups in one
+service session. Each group still requires its own permission check.
+
 <a name="spec-delegated-action-verification"></a>
 <a name="97-delegated-action-verification"></a>
 

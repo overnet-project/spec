@@ -963,6 +963,26 @@ At minimum, an implementation claiming this profile MUST be able to derive curre
 The channel-mode mapping in [Canonical IRC Role and Channel-Mode Mapping](#spec-canonical-irc-role-and-channel-mode-mapping) MUST use the current authoritative
 group metadata and role state, not nick-local heuristics.
 
+#### Relay admission
+
+When using [IRC admission over NIP-01](../relay.md#spec-irc-admission-endpoint),
+hosts and consumers MUST bind controls by the first `h` tag and all four
+snapshot kinds, including delegated `39000`, by the first `d` tag. Require
+a nonempty value matching the bound group. Other tags and filter hits MUST
+NOT redirect the event or make it count for a second group. Use only the
+admitted view for the ordering, bootstrap, membership, role, ban, invite,
+closed-channel and tombstone rules below.
+
+Apply [delegation checks](#spec-session-scoped-delegation-for-relay-backed-authoritative-writes)
+to controls and delegated metadata, including a distinct delegate signer
+and a positive first `overnet_sequence`. Keep sequence state with the
+grant. For a new named host snapshot, require the assigned signer and
+trusted evidence that the host issued it for the current group and
+assignment. A valid signature on a copied snapshot cannot establish that
+context, even if the same key serves again. A host snapshot MUST NOT
+bootstrap a named group. Verify historical snapshots against their
+original assignments.
+
 #### Snapshot Trust
 
 - relay-signed `39001`, `39002`, and `39003` events are authoritative snapshots of current relay state, but they MUST NOT be interpreted as creating a separate non-`NIP-29` authority model
