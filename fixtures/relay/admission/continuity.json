@@ -1,0 +1,48 @@
+{
+  "description": "Test exclusive live cutoffs, atomic commitment and original admission evidence for X.",
+  "input": {
+    "model": "irc-admission-v1",
+    "context": {
+      "start": 198,
+      "grant_expires_at": 200,
+      "action_created_at": 197,
+      "head_expires_at": 210,
+      "epsilon": 1,
+      "assignment": "first"
+    },
+    "cases": [
+      {"id": "grant-boundary", "after_callback": 200},
+      {"id": "proof-boundary", "after_callback": 209, "grant_expires_at": 220},
+      {"id": "assignment-race", "during_callback": "observe-suspension"},
+      {"id": "role-race", "during_callback": "commit-removal-of-alice-operator-role"},
+      {"id": "storage-full", "no_space_for_evidence": true},
+      {"id": "torn-write", "interrupt": "before-commit", "restart": true},
+      {"id": "lost-ok", "interrupt": "after-commit", "restart": true, "retry_exact_id_at": 201},
+      {"id": "retention", "admitted_at": 198, "then": ["second-session-grant", "newer-snapshot", "delete-evidence", "evict-content", "compact", "restart"]},
+      {"id": "same-url-move", "admitted_at": 198, "reactivate_at": 211, "grant_expires_at": 220, "same_url_and_key": true, "new_assignment": "second"},
+      {"id": "wrong-original", "admitted_at": 198, "replace_receipt_assignment": "second", "recover_at": 211},
+      {"id": "wrong-id", "admitted_at": 198, "replace_receipt_event_id": "other", "recover_at": 211},
+      {"id": "future", "admitted_at": 198, "replace_receipt_time": 212, "grant_expires_at": 220, "recover_at": 211},
+      {"id": "mirror-time", "admitted_at": 198, "replace_receipt_source": "ordinary-sync", "recover_at": 211},
+      {"id": "partial", "admitted_at": 198, "omit": "earlier-ban", "matching_peer_inventory": true, "recover_at": 211}
+    ]
+  },
+  "expected": {
+    "cases": [
+      {"id": "grant-boundary", "ok": false, "admitted": false},
+      {"id": "proof-boundary", "ok": false, "admitted": false},
+      {"id": "assignment-race", "ok": false, "admitted": false},
+      {"id": "role-race", "ok": false, "pat_member": false},
+      {"id": "storage-full", "ok": false, "prefix": "unavailable:", "prior_evidence_intact": true},
+      {"id": "torn-write", "success_sent": false, "broadcasts": 0, "admitted": false, "pat_member": false},
+      {"id": "lost-ok", "retry_ok": true, "admissions": 1, "accepted_at": 198, "retry_effects": 0},
+      {"id": "retention", "original_evidence_intact": true, "both_grants_retained": true, "pat_member": true},
+      {"id": "same-url-move", "original_history_valid": true, "old_grant_new_action": false, "fresh_session_and_grant_new_action": true},
+      {"id": "wrong-original", "activate_destination": false},
+      {"id": "wrong-id", "activate_destination": false},
+      {"id": "future", "activate_destination": false},
+      {"id": "mirror-time", "activate_destination": false},
+      {"id": "partial", "activate_destination": false}
+    ]
+  }
+}

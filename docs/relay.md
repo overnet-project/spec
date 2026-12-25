@@ -97,7 +97,9 @@ This version does not define:
 
 A generic relay is the baseline Overnet relay role.
 
-Every generic relay MUST implement the behavior defined in this specification.
+Every generic relay MUST implement the baseline behavior defined here.
+Hosting a resource is an [optional capability](#spec-resource-admission)
+of the same relay. It adds no authority over other resources.
 
 ### 4.2 Optional Relay Profiles
 
@@ -285,6 +287,8 @@ The following example is informative.
 }
 ```
 
+<a name="spec-naming-host-metadata"></a>
+
 ### 5.4 Optional Naming and Hosting Authority Metadata
 
 A service implementing a role from the optional
@@ -300,6 +304,8 @@ namespace trust anchor or authorize the service for any particular object.
 Consumers MUST verify the selected namespace and current assignment separately.
 Storing naming events, returning a NIP-11 identity, or operating a synchronized
 replica is insufficient to claim a registrar or host role.
+The [IRC admission capability](#spec-irc-admission-endpoint) separately
+identifies an endpoint that distinguishes admissions from ordinary copies.
 
 ## 6. Relay Outcome Codes
 
@@ -346,7 +352,19 @@ Clients publish Overnet events using the NIP-01 `EVENT` message with a Nostr eve
 
 ### 7.2 Validation Pipeline
 
-Before accepting an Overnet publish, a relay MUST perform all of the following:
+A relay MUST classify publications before applying duplicate or replacement
+rules. Kinds `7800`, `37800` and `7801` always claim core semantics.
+A relay MUST NOT retry a failed core or companion validation as an
+ordinary publication. An event claiming the core envelope via the
+`overnet_et` tag with an unsupported kind fails core validation.
+Raw Nostr events, including session grants and NIP-29 controls, do not
+require core envelopes. A relay MAY support them under explicit policy.
+It MUST enforce Nostr validation, applicable service and operator policies,
+and any enabled binding's rules, including [IRC admission](#spec-irc-admission-endpoint).
+Reject ambiguous claims. Ordinary traffic keeps its applicable Nostr
+replacement and ephemeral behavior.
+
+Before accepting an Overnet core publish, a relay MUST perform all of the following:
 
 1. verify Nostr event structure and signature validity
 2. validate the event against the Overnet core rules, including the event format and kind-specific requirements in [Core Object and Event Model](core.md#spec-core-object-and-event-model)
@@ -664,6 +682,209 @@ Where large-object distribution is defined later, Overnet MAY reuse `NIP-35` rat
 
 Encrypted relay-carried private direct messages defined by the [Overnet Private Messaging Specification](private-messaging.md) are outside the public event query and generic derived-object read guarantees defined by this specification.
 
+<a name="spec-resource-admission"></a>
+
+### 12.1 Resource-scoped admission
+
+A relay can host one resource, distribute copies of another and carry
+ordinary traffic. An *admission* is the host's decision to accept an exact
+event into a resource's governed history. Only that history, called the
+*admitted view* below, can supply inputs to application governance.
+
+Implementations SHOULD make one relay instance with independently enabled
+capabilities and resource bindings the normal deployment. Operators MAY
+split instances for scale, isolation or separate trust boundaries. Enabling
+a handler MUST NOT authorize any resource by default. Each binding MUST
+limit the handler to its own assignment, keys, access policy and history.
+A registrar, resolver and host keep their separate checks even when they
+share a process.
+
+The following rules apply to controls, metadata writes and snapshots
+under the optional [IRC admission capability](#spec-irc-admission-endpoint).
+For a named resource, the host and client MUST verify the same
+`(namespace_id, object_id, profile)` using the **target** object ID,
+the event ID of the last activation commit as `assignment_id`, and the
+assigned key and exact canonical URL. Follow [resolution and caching](naming.md#spec-consumer-resolution-and-caching),
+including durable rollback and conflict detection. A static deployment
+MUST instead use an explicit local binding and its configured trust rules.
+It MUST NOT substitute that binding for a failed named resolution.
+
+<a name="spec-admission-reservation"></a>
+
+#### Reserving a group at an endpoint
+
+A client with a cached proof can open a **new** subscription. Neither the
+group tag nor the snapshot signature distinguishes two targets served
+successively at the same URL. Before accepting provisioning, the host MUST
+reserve the pair `(exact URL, group_id)` for one target across namespaces
+and static bindings. Serialize competing reservations and preserve them
+across restart and changes of operator or key.
+
+Before reassigning the pair, the host MUST establish that clients can
+no longer use the old route. For a named binding the host MUST verify
+that the registrar suspended or retired the old assignment, stopped
+issuing active proofs for it and confirmed the maximum expiry of **all**
+previously issued active proofs. The host MUST wait until
+`local_now - epsilon >= maximum_pre_suspension_expiry` as in the
+[registrar's waiting rule](naming.md#spec-suspension-transfer-and-retirement).
+The host's own last proof is insufficient. For every binding the host
+MUST fence old sessions, queued operations, subscriptions and reconciliation
+before reuse. Never carry over history, credentials or permissions between
+targets.
+
+If the host cannot establish these conditions, including when static
+clients can trust the old route indefinitely, it MUST refuse reuse.
+A different assigned path on the same listener can serve the new target.
+Suspension alone, closing existing sockets or an IRC tombstone cannot
+release the reservation.
+
+#### Admission and retries
+
+1. Check the original wire types, event ID and signature, size, protected
+   author authentication and applicable service, rate and access policies.
+   Select exactly one resource using the application binding. Reject missing
+   or ambiguous routing, including collisions across static and named groups.
+2. Require current authority and verified history. An exact ID already
+   admitted for **this resource** with verified original evidence is an
+   idempotent success, even after grant expiry or an IRC tombstone. Skip
+   the new-admission checks below. Do not write a new receipt,
+   broadcast again or repeat effects. A stored copy, including one with a
+   local acceptance time, MUST proceed through full live admission.
+3. For a new admission, verify the [grant and session](auth.md#spec-delegated-action-verification)
+   where required, then enforce the [application rules](adapters/irc.md#spec-authoritative-source-and-derived-state)
+   against admitted state alone. Serialize conflicting admissions, activation
+   changes and route transitions per resource, or guarantee equivalent
+   results. After callbacks and immediately before committing, recheck the
+   decision against current state, assignment, proof, activation and clock.
+   A changed basis requires a fresh decision or rejection. Require
+   `local_now + epsilon < proof.expires_at` for a named route. Both the
+   event time and the host's admission time MUST be strictly before grant
+   expiry for a delegated action. Fail closed on unreliable time.
+4. Commit the event and evidence as one recoverable operation before
+   exposing the admission, broadcasting or returning success. A failed
+   commit MUST leave no partial admission. If the outcome is uncertain,
+   withhold success and stop using the affected state until recovery.
+   After a lost reply, retry the same ID.
+
+The host MUST preserve verifiable evidence of each admission. It must cover
+all applicable items below.
+
+- stable resource identity, original assignment (or static binding), host
+  key and exact URL, event ID and original receiver time `accepted_at`
+- original signed event, admitting source and classification, including
+  whether metadata was a delegated write or a host snapshot
+- for host snapshots, trusted evidence of issuance for the exact event,
+  group and original binding or assignment at that URL
+- for delegated actions, the exact signed grant and evidence of its
+  activation in the original context, as required by the binding
+
+Reject evidence for a different event, resource or assignment and any
+future acceptance time. No portable receipt format is defined here.
+A host MUST keep required evidence by exact ID across
+replacement, deletion requests, expiry of live sessions, eviction,
+compaction and restart. Reject new writes with `unavailable:` if capacity
+cannot preserve that evidence. A missing, inconsistent or untrusted record
+MUST NOT be treated as an empty resource. Stop affected operations until
+verified recovery. Copying, restoring or indexing events MUST NOT by
+itself insert records into the admitted view or affect its authorization
+decisions, even through a cached result. An upload to an admission URL
+during sync is a publication subject to the same checks as any other.
+
+For a move, follow [suspension and transfer](naming.md#spec-suspension-transfer-and-retirement).
+The destination MUST verify and explicitly adopt complete final admitted
+history from the fenced source with its original evidence and permissions.
+Do not re-sign events, retime admissions or reclassify old signers under
+a new assignment. A matching inventory or readable backup is insufficient.
+If safe recovery cannot be established, keep the binding suspended.
+
+<a name="spec-irc-admission-endpoint"></a>
+
+### 12.2 IRC admission over NIP-01
+
+A relay offering this capability MUST advertise `irc.admission.nip29.v1`
+in `overnet.capabilities` at the exact endpoint implementing it. A named
+host MUST also advertise [`overnet.naming.v1`](#spec-naming-host-metadata) with role `host` and
+`irc.naming.nip29.v1`. The new capability adds endpoint and evidence
+requirements without changing signed events or Nostr messages. Existing
+naming or static IRC support alone makes no such claim. Clients using
+this capability MUST check it at the authenticated
+assigned endpoint (or explicitly trusted local endpoint), in addition
+to verifying the binding. Never infer assignment from the advertisement.
+
+Interpret publication results at this URL by event kind.
+
+| NIP-01 `EVENT` | Meaning of a successful `OK` |
+|---|---|
+| Controls `9000`, `9001`, `9002`, `9009`, `9021`, `9022` and snapshots or metadata `39000` through `39003` | The exact ID belongs to the bound group's admitted history, possibly from a prior admission. |
+| Session grant `14142` | The endpoint retained the grant by ID. Activation and application permissions require separate checks. |
+| Core events and other supported Nostr traffic | Ordinary publication under the applicable policy. No governance effect. |
+
+Controls, metadata and snapshots are reserved for admission at this URL.
+A failed endpoint or route check, or a denied, expired or unsupported
+new admission, MUST produce a negative
+[`OK`](#spec-nostr-message-prefix-rules). It MUST NOT fall through to ordinary
+storage, including after a route is withdrawn. A relay that also offers
+ordinary publication or retrieval of **copies of those kinds** MUST use
+a distinct URL for that view. Internal copies need no extra URL.
+Two paths on one listener suffice. For example, `wss://a.example/`
+can serve core events and administer two groups
+while `wss://a.example/copies` carries permitted replicas. A client MUST
+NOT append a path to a verified assignment or follow a redirect to select
+another authority. A copy's `OK` has no admission meaning.
+A copy endpoint MUST NOT advertise this capability or route an ordinary
+write into the admission path.
+
+At the admission URL, the relay MUST restrict controls, metadata and
+snapshots to the admitted history of currently served resources. Apply
+this visibility rule and reader permissions **before** filters, limits,
+counts, replay, live delivery and NIP-77 inventory,
+including broad and exact-ID requests. Recheck on changes and terminate
+affected subscriptions or reconciliation sessions if the view can no longer
+be served safely. Grant lookup also requires read permission. A grant alone
+never establishes an admission. [Object reads](#spec-derived-object-reads)
+remain author-scoped core views.
+
+Clients MUST bind replies to the verified route and pending event ID,
+check the event's binding and signature on read, and derive effects only
+from the correct admitted view under the IRC rules. Discard stale replies
+and invalidate affected subscriptions and cached authorization when the
+route ceases to be usable. A successful retry does not prove a new change.
+
+<a name="spec-admission-consumer"></a>
+
+#### Using admitted history
+
+The current verified host is a trusted history source for this binding.
+For each event in the admitted view it MUST verify the original admission
+and classification against the retained evidence, including after a move.
+That includes the original snapshot signer or the delegated actor, grant,
+activation, assignment and acceptance before expiry. A consumer MAY rely
+on the host for those historical checks. It MUST still verify its current
+route, the group, event ID and signature of each event it uses. An old
+signer or grant acquires no live authority through this trust. A bare
+NIP-01 event cannot establish its original admission context.
+
+Admission of individual events does not establish completeness. Before
+granting a permission, acting on state or disclosing restricted information,
+a frontend MUST have assurance from the verified host that the state is
+current and sufficient for **that decision**. A trusted local interface
+may evaluate it directly against the host's enforced state. Otherwise
+an explicit guarantee from the authenticated host MUST identify the
+resource, assignment (or static binding), authorized reader, covered
+decision and exact view, including how to recognize a complete result
+and when its freshness ends. It MUST cover every relevant
+change through use, including removals and tombstones. Revalidate if the
+basis changes. No portable proof or new Nostr message is defined here.
+
+A capability advertisement, successful `OK`, `EOSE` or a list of signed
+events alone provides no such guarantee. A filtered or truncated replay
+that can omit a relevant change, a gap in live delivery, or loss of the
+trusted context invalidates the affected decision. Until assurance is
+restored the frontend MUST withhold the action and any protected data,
+invalidate affected cached permissions and report `state_unavailable` at
+the IRC adapter boundary. Use [`unavailable:`](#spec-nostr-message-prefix-rules)
+for a relay failure to supply required state.
+
 ## 13. Conformance
 
 ### 13.1 Generic Relay Conformance
@@ -678,6 +899,14 @@ A relay claiming conformance to this specification as a generic relay MUST:
 - support the object-read endpoint from [Derived Object Reads](#spec-derived-object-reads)
 
 Support for storage, replication, archive, payment, or other optional behavior is not implied unless explicitly advertised.
+
+### 13.2 IRC admission conformance
+
+A relay claiming `irc.admission.nip29.v1` MUST implement
+[resource-scoped admission](#spec-resource-admission) and the
+[endpoint rules](#spec-irc-admission-endpoint) for its supported bindings.
+The [coexistence and recovery scenarios](../fixtures/relay/admission/README.md)
+illustrate observable results.
 
 ## 14. Open Issues and Future Work
 
