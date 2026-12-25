@@ -1007,7 +1007,7 @@ The baseline core defines exactly one delegation action:
 | Field | Type | Description |
 |---|---|---|
 | `action` | string | MUST be `"remove"` |
-| `delegate_pubkey` | 64-character lowercase hex string | Native Nostr pubkey allowed to issue delegated removals for the object |
+| `delegate_pubkey` | [Nostr public key](#spec-identity-model) | Native Nostr pubkey allowed to issue delegated removals for the object |
 | `expires_at` | integer | OPTIONAL Unix timestamp after which the delegation is invalid |
 
 The baseline core does not define delegation revocation. Profiles or later core revisions MAY define explicit revocation behavior.
@@ -1047,7 +1047,7 @@ The `body` fields are:
 | `protocol` | string | The external protocol or system this authority applies to (e.g., `"irc"`) |
 | `origin` | string | The external origin, or origin prefix, this record is authoritative for |
 | `origin_match` | string | OPTIONAL. `"exact"` (default) or `"prefix"`. See below. |
-| `pubkeys` | array of 64-character lowercase hex strings | The Nostr pubkeys authoritative for adapting the origin. MAY be empty. |
+| `pubkeys` | array of [Nostr public keys](#spec-identity-model) | The Nostr pubkeys authoritative for adapting the origin. MAY be empty. |
 | `not_before` | integer | OPTIONAL Unix timestamp before which the record is not yet in effect |
 | `not_after` | integer | OPTIONAL Unix timestamp after which the record is no longer in effect |
 
@@ -1073,6 +1073,8 @@ hosting assignment, or grant of application moderator rights.
 ### 7.1 Identity Model
 
 Nostr public keys are the baseline identity form in the Overnet core.
+In Core 0.1.0, these keys use the [NIP-01 event `pubkey` encoding](https://github.com/nostr-protocol/nips/blob/d3918715dcf5419cb8f17d93d580754112f6119c/01.md#events-and-signatures)
+(a string of 64 lowercase hexadecimal characters).
 
 A person may use several keys. A valid signature establishes which key
 signed a particular event. Membership, eligibility to vote, and permission
