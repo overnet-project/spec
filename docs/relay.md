@@ -703,11 +703,40 @@ The following rules apply to controls, metadata writes and snapshots
 under the optional [IRC admission capability](#spec-irc-admission-endpoint).
 For a named resource, the host and client MUST verify the same
 `(namespace_id, object_id, profile)` using the **target** object ID,
-the last activation commit as `assignment_id`, and the assigned key and
-exact canonical URL. Follow [resolution and caching](naming.md#spec-consumer-resolution-and-caching),
+the event ID of the last activation commit as `assignment_id`, and the
+assigned key and exact canonical URL. Follow [resolution and caching](naming.md#spec-consumer-resolution-and-caching),
 including durable rollback and conflict detection. A static deployment
 MUST instead use an explicit local binding and its configured trust rules.
 It MUST NOT substitute that binding for a failed named resolution.
+
+<a name="spec-admission-reservation"></a>
+
+#### Reserving a group at an endpoint
+
+A client with a cached proof can open a **new** subscription. Neither the
+group tag nor the snapshot signature distinguishes two targets served
+successively at the same URL. Before accepting provisioning, the host MUST
+reserve the pair `(exact URL, group_id)` for one target across namespaces
+and static bindings. Serialize competing reservations and preserve them
+across restart and changes of operator or key.
+
+Before reassigning the pair, the host MUST establish that clients can
+no longer use the old route. For a named binding the host MUST verify
+that the registrar suspended or retired the old assignment, stopped
+issuing active proofs for it and confirmed the maximum expiry of **all**
+previously issued active proofs. The host MUST wait until
+`local_now - epsilon >= maximum_pre_suspension_expiry` as in the
+[registrar's waiting rule](naming.md#spec-suspension-transfer-and-retirement).
+The host's own last proof is insufficient. For every binding the host
+MUST fence old sessions, queued operations, subscriptions and reconciliation
+before reuse. Never carry over history, credentials or permissions between
+targets.
+
+If the host cannot establish these conditions, including when static
+clients can trust the old route indefinitely, it MUST refuse reuse.
+A different assigned path on the same listener can serve the new target.
+Suspension alone, closing existing sockets or an IRC tombstone cannot
+release the reservation.
 
 #### Admission and retries
 
@@ -717,7 +746,8 @@ It MUST NOT substitute that binding for a failed named resolution.
    or ambiguous routing, including collisions across static and named groups.
 2. Require current authority and verified history. An exact ID already
    admitted for **this resource** with verified original evidence is an
-   idempotent success, even after grant expiry. Do not write a new receipt,
+   idempotent success, even after grant expiry or an IRC tombstone. Skip
+   the new-admission checks below. Do not write a new receipt,
    broadcast again or repeat effects. A stored copy, including one with a
    local acceptance time, MUST proceed through full live admission.
 3. For a new admission, verify the [grant and session](auth.md#spec-delegated-action-verification)
@@ -788,13 +818,14 @@ Interpret publication results at this URL by event kind.
 | Core events and other supported Nostr traffic | Ordinary publication under the applicable policy. No governance effect. |
 
 Controls, metadata and snapshots are reserved for admission at this URL.
-A denied, unassigned, expired, suspended or unsupported operation MUST
-fail with a negative
+A failed endpoint or route check, or a denied, expired or unsupported
+new admission, MUST produce a negative
 [`OK`](#spec-nostr-message-prefix-rules). It MUST NOT fall through to ordinary
 storage, including after a route is withdrawn. A relay that also offers
 ordinary publication or retrieval of **copies of those kinds** MUST use
-a distinct URL for that view. Two paths on one listener suffice. For
-example, `wss://a.example/` can serve core events and administer two groups
+a distinct URL for that view. Internal copies need no extra URL.
+Two paths on one listener suffice. For example, `wss://a.example/`
+can serve core events and administer two groups
 while `wss://a.example/copies` carries permitted replicas. A client MUST
 NOT append a path to a verified assignment or follow a redirect to select
 another authority. A copy's `OK` has no admission meaning.
@@ -816,9 +847,41 @@ check the event's binding and signature on read, and derive effects only
 from the correct admitted view under the IRC rules. Discard stale replies
 and invalidate affected subscriptions and cached authorization when the
 route ceases to be usable. A successful retry does not prove a new change.
-Neither `EOSE` nor a partial result proves complete state. This profile
-trusts the assigned host to report admissions. NIP-01 events alone cannot
-prove when or under which assignment another host accepted them.
+
+<a name="spec-admission-consumer"></a>
+
+#### Using admitted history
+
+The current verified host is a trusted history source for this binding.
+For each event in the admitted view it MUST verify the original admission
+and classification against the retained evidence, including after a move.
+That includes the original snapshot signer or the delegated actor, grant,
+activation, assignment and acceptance before expiry. A consumer MAY rely
+on the host for those historical checks. It MUST still verify its current
+route, the group, event ID and signature of each event it uses. An old
+signer or grant acquires no live authority through this trust. A bare
+NIP-01 event cannot establish its original admission context.
+
+Admission of individual events does not establish completeness. Before
+granting a permission, acting on state or disclosing restricted information,
+a frontend MUST have assurance from the verified host that the state is
+current and sufficient for **that decision**. A trusted local interface
+may evaluate it directly against the host's enforced state. Otherwise
+an explicit guarantee from the authenticated host MUST identify the
+resource, assignment (or static binding), authorized reader, covered
+decision and exact view, including how to recognize a complete result
+and when its freshness ends. It MUST cover every relevant
+change through use, including removals and tombstones. Revalidate if the
+basis changes. No portable proof or new Nostr message is defined here.
+
+A capability advertisement, successful `OK`, `EOSE` or a list of signed
+events alone provides no such guarantee. A filtered or truncated replay
+that can omit a relevant change, a gap in live delivery, or loss of the
+trusted context invalidates the affected decision. Until assurance is
+restored the frontend MUST withhold the action and any protected data,
+invalidate affected cached permissions and report `state_unavailable` at
+the IRC adapter boundary. Use [`unavailable:`](#spec-nostr-message-prefix-rules)
+for a relay failure to supply required state.
 
 ## 13. Conformance
 

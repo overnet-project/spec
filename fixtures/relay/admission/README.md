@@ -53,3 +53,40 @@ the semantic outcomes.
 [Coexistence and admission](coexistence.json) exercises dispatch and state
 isolation. [Continuity](continuity.json) covers the admission boundary,
 recovery and transfers.
+
+## [Endpoint and consumer boundaries](boundaries.json)
+
+These cases replace the default publication above. Use the supplied clock
+values only for the operations described in each group.
+
+- **Reservation** (`cached-route` through `fresh-path`). In another namespace,
+  provision Y on A with X's network, channel, group ID, signer and exact
+  URL unless overridden. Suspend X at 199 and stop proof issuance. Trust
+  the registrar's maximum and fence all sessions unless stated otherwise.
+  In static cases X instead has indefinite trust with no expiry. At
+  `fresh_req_at` connect anew as an X reader using the cached route
+  (proof expiry 210 for named X). Request `39001` by `d` and try to
+  publish Y's signed snapshot to its proposed URL. Check deliveries,
+  receipts and effective state at each URL. Use the same listener.
+- **Consumer** (`cold-transfer` through `verified-removal`). Before 199,
+  A admits a signed `39001` and then a delegated operator grant to Pat.
+  Transfer X at 211 to B with a different key, retaining all original
+  evidence. A fresh authorized frontend at B checks Pat's access to
+  operator-only data. Where specified, commit a later removal at B.
+  For `partial-replay` filter out that removal but deliver the grant and
+  `EOSE`. For `stale-view` lose continuity before disclosure. A current
+  guarantee covers this reader, decision, complete relevant history and
+  assignment through use unless invalidated. Check actual disclosure,
+  including after a cache lookup. A new snapshot signed by A must fail.
+- **Resolution**. Query a cold program through `naming.resolve` after the
+  controller change and again after reactivation. Compare against signed
+  activation event IDs. Also try a resolved result without that ID.
+- **Metadata**. Alice delegates an allowed `39000` edit. Tombstone X with
+  a separate authorized `9002` while leaving the route active. Compare
+  the exact receipt and deliveries before and after retry. X is never
+  suspended and its proof expires at 210. Use a new sequence and ID for
+  the live attempt. In `tombstone-live` the grant is still valid and the
+  copy endpoint permits ordinary storage.
+- **Join requests**. Pat submits an authorized `9021` to a group accepting
+  pending requests, then separately as an existing member in a fresh case.
+  Retry the same ID each time. Count requests, admissions and IRC effects.

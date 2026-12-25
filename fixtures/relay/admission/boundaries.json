@@ -1,0 +1,53 @@
+{
+  "description": "Fence group reuse, check decisions after transfer and distinguish exact retries from new writes.",
+  "input": {
+    "context": {
+      "named_reservation_and_transfer": {"suspend_at": 199, "maximum_pre_suspension_expiry": 210, "epsilon": 1},
+      "transfer_and_metadata": {"grant_expires_at": 200}
+    },
+    "cases": [
+      {"id": "cached-route", "provision_at": 201, "fresh_req_at": 202, "restart_at": 200},
+      {"id": "clock-margin", "provision_at": 210},
+      {"id": "unknown-maximum", "provision_at": 211, "trusted_maximum": false},
+      {"id": "open-session", "provision_at": 211, "prior_sessions_fenced": false},
+      {"id": "released", "provision_at": 211, "prior_sessions_fenced": true},
+      {"id": "static", "prior_trust": "indefinite-static", "provision_at": 211},
+      {"id": "fresh-path", "prior_trust": "indefinite-static", "provision_at": 201, "url": "wss://a.example/y", "fresh_req_at": 202},
+      {"id": "cold-transfer", "assurance": "local-decision", "then_publish_new_snapshot_by": "A"},
+      {"id": "complete-view", "assurance": "current-host-guarantee"},
+      {"id": "partial-replay", "assurance": "EOSE-only", "omit": "operator-removal"},
+      {"id": "wrong-reader", "assurance": "guarantee-for-another-reader"},
+      {"id": "stale-view", "assurance": "current-host-guarantee", "before_use": "gap-after-operator-removal"},
+      {"id": "verified-removal", "assurance": "current-host-guarantee", "include": "operator-removal"},
+      {"id": "cold-resolution", "operations": ["register", "change-controllers", "suspend", "reactivate-same-url-and-key"]},
+      {"id": "missing-assignment", "resolved": true, "omit": "assignment_id"},
+      {"id": "tombstone-retry", "kind": 39000, "admitted_at": 197, "tombstone_at": 198, "retry_at": 201, "then": "new-id"},
+      {"id": "tombstone-live", "kind": 39000, "tombstone_at": 198, "publish_at": 199, "then": "copy-at-A/copies"},
+      {"id": "pending", "kind": 9021, "request": "accepted-for-review", "then": "retry"},
+      {"id": "member", "kind": 9021, "request": "permitted-rejoin", "then": "retry"}
+    ]
+  },
+  "expected": {
+    "cases": [
+      {"id": "cached-route", "provisioned": false, "Y_visible_to_X": false, "Y_write_at_old_url": false},
+      {"id": "clock-margin", "provisioned": false},
+      {"id": "unknown-maximum", "provisioned": false},
+      {"id": "open-session", "provisioned": false},
+      {"id": "released", "provisioned": true, "old_session_usable": false, "X_history_in_Y": false},
+      {"id": "static", "provisioned": false},
+      {"id": "fresh-path", "provisioned": true, "Y_visible_to_X": false, "Y_visible_at_assigned_path": true},
+      {"id": "cold-transfer", "historical_snapshot_usable": true, "historical_control_usable": true, "operator_access": true, "new_snapshot_ok": false},
+      {"id": "complete-view", "operator_access": true},
+      {"id": "partial-replay", "operator_access": false, "disclose": false, "reason": "state_unavailable"},
+      {"id": "wrong-reader", "operator_access": false, "disclose": false, "reason": "state_unavailable"},
+      {"id": "stale-view", "operator_access": false, "disclose": false, "reason": "state_unavailable"},
+      {"id": "verified-removal", "operator_access": false, "disclose": false},
+      {"id": "cold-resolution", "assignment_after_controller_update": "registration-event-id", "assignment_after_reactivation": "reactivation-event-id"},
+      {"id": "missing-assignment", "admission_route_usable": false},
+      {"id": "tombstone-retry", "retry_ok": true, "new_broadcasts": 0, "receipt_unchanged": true, "tombstoned": true, "new_id_ok": false},
+      {"id": "tombstone-live", "ok": false, "copy_ok": true, "admitted": false, "tombstoned": true},
+      {"id": "pending", "ok": true, "pending_count": 1, "member": false, "join_bootstrap": false, "retry_ok": true, "admissions": 1},
+      {"id": "member", "ok": true, "member": true, "membership_additions": 0, "retry_ok": true, "admissions": 1}
+    ]
+  }
+}

@@ -808,7 +808,7 @@ When authoritative `NIP-29` control events are published through such a delegate
 - the implementation MUST attach one monotonically increasing per-session first tag `["overnet_sequence", "<positive_integer>"]`
 - the implementation MUST reset that per-session sequence when a new delegation grant replaces the old one for that IRC client connection
 
-Before accepting a control event of kind `9000`, `9001`, `9002`, `9009`, `9021`,
+Before accepting a new control event of kind `9000`, `9001`, `9002`, `9009`, `9021`,
 or `9022`, an authoritative hosted-channel relay MUST apply the
 [shared delegated-action verification rules](../auth.md#spec-delegated-action-verification),
 using `overnet_actor` as the asserted acting pubkey, `overnet_authority` as the
@@ -973,6 +973,12 @@ NOT redirect the event or make it count for a second group. Use only the
 admitted view for the ordering, bootstrap, membership, role, ban, invite,
 closed-channel and tombstone rules below.
 
+At this endpoint the live delegation and IRC rejection rules, including
+those for snapshots, delegated metadata and tombstones, apply only to
+**new admissions** after the [verified retry check](../relay.md#spec-resource-admission).
+An exact verified retry acknowledges the original event without changing
+state. Ordinary copies at another URL follow that URL's storage policy.
+
 Apply [delegation checks](#spec-session-scoped-delegation-for-relay-backed-authoritative-writes)
 to controls and delegated metadata, including a distinct delegate signer
 and a positive first `overnet_sequence`. Keep sequence state with the
@@ -980,8 +986,21 @@ grant. For a new named host snapshot, require the assigned signer and
 trusted evidence that the host issued it for the current group and
 assignment. A valid signature on a copied snapshot cannot establish that
 context, even if the same key serves again. A host snapshot MUST NOT
-bootstrap a named group. Verify historical snapshots against their
-original assignments.
+bootstrap a named group. For history, the configured snapshot identities
+below are those of the **original** assignment. The current host verifies
+that context for [consumers](../relay.md#spec-admission-consumer). A
+transferred snapshot remains historical input even if its signer changed.
+Historical acceptance MUST NOT authorize the old key for new snapshots.
+
+This Overnet profile differs from native NIP-29. It allows delegated
+`39000` and acknowledges admission of a `9021` to history. An authorized
+request accepted for review gets a positive `OK` and remains pending
+without membership or IRC join bootstrap. An accepted request by an
+existing member also gets a positive `OK` without adding membership again.
+A denied request gets a negative `OK`. A verified exact retry gets a
+positive `OK` without repeating the request or its effects. Determine
+membership from sufficient current state, never the acknowledgement.
+Advertise native NIP-29 support only where its own requirements are met.
 
 #### Snapshot Trust
 
@@ -996,7 +1015,7 @@ original assignments.
 
 - a `39000` group-metadata event MAY additionally be published as a delegated authoritative write carrying the [Session-Scoped Delegation for Relay-Backed Authoritative Writes](#spec-session-scoped-delegation-for-relay-backed-authoritative-writes) delegation tags, because the [Channel-to-Group Binding](#spec-channel-to-group-binding) hosted-channel creation flow publishes initial authoritative group metadata through the delegated session key
 - an authoritative hosted-channel relay MUST reject a published `39000` event unless its signing pubkey is a configured authoritative snapshot identity, or the event passes the [Session-Scoped Delegation for Relay-Backed Authoritative Writes](#spec-session-scoped-delegation-for-relay-backed-authoritative-writes) relay-side delegation-grant verification and its effective actor either currently holds role `irc.operator` for the bound group or the bound group has no current durable members
-- an authoritative hosted-channel relay MUST reject a delegated `39000` event for a tombstoned group; reactivation flows through the [Authoritative Source and Derived State](#spec-authoritative-source-and-derived-state) `9002` metadata path for a retained operator
+- an authoritative hosted-channel relay MUST reject a new delegated `39000` admission for a tombstoned group; reactivation flows through the [Authoritative Source and Derived State](#spec-authoritative-source-and-derived-state) `9002` metadata path for a retained operator
 - a delegated `39000` event accepted because the group has no durable members
   (creation bootstrap) MUST NOT apply lockout or destructive metadata. It MUST
   NOT carry `["status", "tombstoned"]`, `closed`, or `["ban", "<mask>"]` tags.

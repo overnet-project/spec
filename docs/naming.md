@@ -606,7 +606,8 @@ and use `authority.pubkey` as its authoritative snapshot identity. An explicitly
 allowed local plaintext endpoint relies on the configured local trust boundary
 and MUST NOT be presented as cryptographically authenticated transport. Merely
 receiving a claimed key in relay metadata is not proof of endpoint identity.
-Snapshot signatures MUST be checked against the assigned key. No automatic
+Snapshot signatures MUST be checked against the key assigned **at
+admission**. A new snapshot requires the current key. No automatic
 addition of a different snapshot signer is permitted in version 1.
 
 An active authority MUST NOT serve the same protocol-local `group_id` for two
@@ -617,6 +618,9 @@ an operator-coordinated provisioning prerequisite, not an automatic allocation
 protocol. It MUST be bound to the exact proposed request and destination, not
 inferred from a generic healthy listener. Different namespaces MAY choose
 different hosting endpoints when their local group IDs collide.
+For [IRC admission](relay.md#spec-admission-reservation), destination
+acceptance also requires an exclusive reservation of the URL and group ID.
+This applies even after another target has ceased serving that group.
 
 Provisioning prepares a destination to serve the proposed assignment only if
 it commits. It does not permit serving the group or seeding its operator before

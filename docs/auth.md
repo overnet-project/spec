@@ -686,6 +686,11 @@ admitting authority or an explicitly trusted history source defined by the
 application binding. An event's `created_at`, a relay delivery time or an
 arbitrary peer's assertion cannot establish acceptance.
 
+For [IRC admission](relay.md#spec-admission-consumer), the verified current
+host performs these historical checks on behalf of consumers, including
+for history it explicitly adopted after transfer. This assurance applies
+only to the exact admitted events. It does not establish current rights.
+
 The replacement authority MUST NOT use the previous assignment's grants or
 acceptance evidence to authorize new actions on the transferred object,
 even if a grant is unexpired and the URL matches.
