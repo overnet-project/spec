@@ -1,6 +1,7 @@
 {
   "description": "Fence group reuse, check decisions after transfer and distinguish exact retries from new writes.",
   "input": {
+    "model": "irc-admission-v1",
     "context": {
       "named_reservation_and_transfer": {"suspend_at": 199, "maximum_pre_suspension_expiry": 210, "epsilon": 1},
       "transfer_and_metadata": {"grant_expires_at": 200}
@@ -12,7 +13,13 @@
       {"id": "open-session", "provision_at": 211, "prior_sessions_fenced": false},
       {"id": "released", "provision_at": 211, "prior_sessions_fenced": true},
       {"id": "static", "prior_trust": "indefinite-static", "provision_at": 211},
-      {"id": "fresh-path", "prior_trust": "indefinite-static", "provision_at": 201, "url": "wss://a.example/y", "fresh_req_at": 202},
+      {
+        "id": "fresh-path", "prior_trust": "indefinite-static", "provision_at": 201,
+        "url": "wss://a.example/y", "fresh_req_at": 202,
+        "snapshot": {"kind": 39001, "operator": "Bob", "same_signer_and_group": true},
+        "replay": [{"from": "Y", "to": "X"}, {"from": "X", "to": "Y"}],
+        "repeat_after_restart": true, "recovery_fault": "missing-issuance-evidence"
+      },
       {"id": "cold-transfer", "assurance": "local-decision", "then_publish_new_snapshot_by": "A"},
       {"id": "complete-view", "assurance": "current-host-guarantee"},
       {"id": "partial-replay", "assurance": "EOSE-only", "omit": "operator-removal"},
@@ -35,7 +42,14 @@
       {"id": "open-session", "provisioned": false},
       {"id": "released", "provisioned": true, "old_session_usable": false, "X_history_in_Y": false},
       {"id": "static", "provisioned": false},
-      {"id": "fresh-path", "provisioned": true, "Y_visible_to_X": false, "Y_visible_at_assigned_path": true},
+      {
+        "id": "fresh-path", "provisioned": true, "Y_visible_to_X": false, "Y_visible_at_assigned_path": true,
+        "each_replay": {
+          "destination_ok": false, "destination_receipt": false, "destination_visible": false,
+          "destination_operator": false, "destination_edit_ok": false,
+          "source_retry_ok": true, "source_retry_effects": 0, "recover_without_issuance": false
+        }
+      },
       {"id": "cold-transfer", "historical_snapshot_usable": true, "historical_control_usable": true, "operator_access": true, "new_snapshot_ok": false},
       {"id": "complete-view", "operator_access": true},
       {"id": "partial-replay", "operator_access": false, "disclose": false, "reason": "state_unavailable"},

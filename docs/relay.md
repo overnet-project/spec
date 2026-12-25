@@ -773,6 +773,8 @@ all applicable items below.
   key and exact URL, event ID and original receiver time `accepted_at`
 - original signed event, admitting source and classification, including
   whether metadata was a delegated write or a host snapshot
+- for host snapshots, trusted evidence of issuance for the exact event,
+  group and original binding or assignment at that URL
 - for delegated actions, the exact signed grant and evidence of its
   activation in the original context, as required by the binding
 

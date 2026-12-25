@@ -68,6 +68,17 @@ values only for the operations described in each group.
   (proof expiry 210 for named X). Request `39001` by `d` and try to
   publish Y's signed snapshot to its proposed URL. Check deliveries,
   receipts and effective state at each URL. Use the same listener.
+- **Cross-binding replay** (also in `fresh-path`). Keep static X at
+  `/` and named Y at `/y` active with the same signer and group ID.
+  Run each direction independently with Bob initially an operator only
+  at the source. Issue and admit a `39001` listing Bob there with trusted
+  local evidence. Republish the exact event at the other path. Check
+  that the destination rejects it, records no receipt and never shows
+  it in live or replay results. Bob must remain unable to edit that
+  group with a valid grant activated there. Repeat after restart.
+  The source must still acknowledge the
+  original ID without new effects. Separately, remove its issuance
+  evidence and verify that recovery fails closed despite the signature.
 - **Consumer** (`cold-transfer` through `verified-removal`). Before 199,
   A admits a signed `39001` and then a delegated operator grant to Pat.
   Transfer X at 211 to B with a different key, retaining all original

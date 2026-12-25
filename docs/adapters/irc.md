@@ -982,15 +982,25 @@ state. Ordinary copies at another URL follow that URL's storage policy.
 Apply [delegation checks](#spec-session-scoped-delegation-for-relay-backed-authoritative-writes)
 to controls and delegated metadata, including a distinct delegate signer
 and a positive first `overnet_sequence`. Keep sequence state with the
-grant. For a new named host snapshot, require the assigned signer and
-trusted evidence that the host issued it for the current group and
-assignment. A valid signature on a copied snapshot cannot establish that
-context, even if the same key serves again. A host snapshot MUST NOT
-bootstrap a named group. For history, the configured snapshot identities
-below are those of the **original** assignment. The current host verifies
-that context for [consumers](../relay.md#spec-admission-consumer). A
-transferred snapshot remains historical input even if its signer changed.
-Historical acceptance MUST NOT authorize the old key for new snapshots.
+grant.
+
+For every new host snapshot (`39000` through `39003`) at an admission
+endpoint, the host MUST verify the authorized signer and establish that
+it issued this exact event ID as a snapshot for the target, exact URL,
+group and current static binding or named assignment. Trusted local
+issuance records suffice. A host MAY rely on an exclusive signer and
+group pair only if it can establish that all uses of the pair for these
+kinds, past and present, were host snapshots for this same context.
+Shared or reused pairs require independent issuance evidence. The host
+MUST reject missing, ambiguous or mismatched evidence. A host snapshot
+MUST NOT bootstrap a named group.
+
+For history, the configured snapshot identities below are those of the
+**original** static binding or named assignment. The current host MUST
+verify the original issuance context for [consumers](../relay.md#spec-admission-consumer),
+including on recovery and transfer. A transferred snapshot remains
+historical input even if its signer changed. Historical acceptance MUST
+NOT authorize the old key for new snapshots.
 
 This Overnet profile differs from native NIP-29. It allows delegated
 `39000` and acknowledges admission of a `9021` to history. An authorized
