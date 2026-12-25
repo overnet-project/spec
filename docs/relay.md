@@ -544,7 +544,7 @@ GET /.well-known/overnet/v1/object?type=<object_type>&id=<object_id>&author=<pub
 The `type` parameter is the Overnet object type.
 
 The `id` parameter is the Overnet object identifier. The required `author`
-parameter is one 64-character lowercase hexadecimal Nostr public key. Each
+parameter is one [Nostr public key](core.md#spec-identity-model). Each
 parameter MUST occur exactly once; missing, repeated, or malformed parameters
 produce `400 invalid`. Values MUST be URL-encoded.
 

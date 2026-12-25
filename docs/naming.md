@@ -84,7 +84,7 @@ hosting deployment a channel refers to; it does not replace group governance.
 ## 3. Namespace Identity and Trust
 
 A namespace identifier is `ns:<registrar-pubkey>`, where `registrar-pubkey` is
-one 64-character lowercase hexadecimal Nostr public key. The namespace signer
+one [Nostr public key](core.md#spec-identity-model). The namespace signer
 is also its registrar signer in version 1. The identifier is independent of
 the registrar's hostname and of a human-readable label such as `overnet`.
 
