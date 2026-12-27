@@ -1,0 +1,48 @@
+{
+  "description": "One listener serves ordinary traffic, hosts X and Z and keeps copies of Y without admitting them.",
+  "input": {
+    "model": "irc-admission-v1",
+    "cases": [
+      {"id": "mixed", "publish": ["valid-core", "note", "alice-adds-pat-X", "bob-adds-pat-Z"], "copy": "control-Y"},
+      {"id": "disabled", "disable_hosting": true, "retain_copies": true, "publish": ["valid-core", "note"]},
+      {"id": "protected", "protected": true, "authenticated_as": "other"},
+      {"id": "core-fallback", "publish_kind": 7800, "omit_tag": "overnet_oid", "allow_ordinary": true},
+      {"id": "wrong-host", "target": "Y", "publish_to": "A", "existing_copy": true},
+      {"id": "wrong-view", "target": "X", "publish_to": "A/copies"},
+      {"id": "copy-before-admission", "copy_exact_action_first": true, "actor": "alice"},
+      {"id": "copy-without-permission", "copy_exact_action_first": true, "actor": "bob"},
+      {"id": "forged-role", "copy": "bob-grants-self-operator-X", "then_act_as": "bob"},
+      {"id": "snapshot-copy", "copy": "signed-39001-grants-bob-operator-X", "trusted_current_issuance": false, "then_act_as": "bob"},
+      {"id": "only-retained", "publish_grant": true, "activate": false},
+      {"id": "other-resource", "actor": "alice", "activation_target": "Z", "same_endpoint": true},
+      {"id": "wrong-scope", "signed_server": "irc://other.example/network", "expected_server": "irc://a.example/network"},
+      {"id": "wrong-namespace", "activation_namespace": "other", "same_group_label": true},
+      {"id": "first-h", "actor": "bob", "tags": [["h", "Z"], ["h", "X"], ["d", "X"]], "activation_target": "Z"},
+      {"id": "first-d", "actor": "bob", "kind": 39000, "tags": [["h", "Z"], ["d", "X"], ["d", "Z"]], "activation_target": "Z"},
+      {"id": "collision", "provision": "other-namespace-target", "endpoint": "A", "group": "X"},
+      {"id": "stale-response", "outstanding": "publish-X", "resolve_before_reply": "conflict", "reply_ok": true}
+    ]
+  },
+  "expected": {
+    "cases": [
+      {"id": "mixed", "published": [true, true, true, true], "pat_member_of": ["X", "Z"], "copy_retained": true, "copy_visible_at_admission_url": false},
+      {"id": "disabled", "advertise_admission": false, "hosted_resources": [], "published": [true, true]},
+      {"id": "protected", "ok": false, "admitted": false},
+      {"id": "core-fallback", "ok": false, "prefix": "invalid:", "stored": false},
+      {"id": "wrong-host", "ok": false, "admitted": false, "visible": false},
+      {"id": "wrong-view", "ok": true, "stored_copy": true, "admitted": false, "pat_member": false},
+      {"id": "copy-before-admission", "ok": true, "new_admissions": 1, "new_broadcasts_at_admission_url": 1, "pat_member": true},
+      {"id": "copy-without-permission", "ok": false, "admitted": false, "visible": false, "pat_member": false},
+      {"id": "forged-role", "copy_visible_at_admission_url": false, "bob_operator_X": false, "ok": false, "pat_member": false},
+      {"id": "snapshot-copy", "copy_visible_at_admission_url": false, "bob_operator_X": false, "ok": false, "pat_member": false},
+      {"id": "only-retained", "grant_ok": true, "ok": false, "pat_member": false},
+      {"id": "other-resource", "ok": false, "admitted": false},
+      {"id": "wrong-scope", "ok": false, "admitted": false},
+      {"id": "wrong-namespace", "ok": false, "admitted": false},
+      {"id": "first-h", "ok": true, "pat_member_of": ["Z"]},
+      {"id": "first-d", "ok": false, "changed_groups": []},
+      {"id": "collision", "provisioned": false, "X_unchanged": true},
+      {"id": "stale-response", "client_reports_success": false, "usable_cached_route": false}
+    ]
+  }
+}

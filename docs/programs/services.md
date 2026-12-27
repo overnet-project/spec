@@ -1157,6 +1157,14 @@ the verified null-head `proof` and its `expires_at`. All other outcomes MUST
 omit an active `authority` route. After expiry, a program MUST resolve again
 before performing an authority-bearing operation.
 
+For programs using [IRC admission](../relay.md#spec-resource-admission),
+a `resolved` result MUST also include `assignment_id`, the event ID of
+the most recent activation commit in the verified history. Registration
+and reactivation set it, including at an unchanged URL and key. Controller
+and read-source changes leave it unchanged. A program missing this verified
+value MUST treat the route as unavailable for admission. It MUST NOT infer
+it from the latest binding event.
+
 Protocol errors, denied runtime permissions, and an unimplemented service use
 the existing error envelope. A runtime MUST NOT replace a semantic conflict
 with a successful result from another namespace or hosting endpoint.

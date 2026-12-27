@@ -415,6 +415,13 @@ for authenticated actions on that object and fresh
 [session grants](auth.md#spec-session-delegation) for delegated actions,
 even if the authority URL is unchanged.
 
+When the [relay admission capability](relay.md#spec-irc-admission-endpoint)
+is used, the verified `authority.relay_url` selects the admitted view.
+The host and frontend MUST scope live routing, subscriptions and activation
+to the target and assignment. Preserve previous assignments only as
+historical context. If the URL and key stay the same across a move, the
+new activation commit still invalidates the previous live context.
+
 The waiting rule prevents conforming hosts from simultaneously accepting
 writes under old and new assignments. It cannot constrain malicious hosts
 that ignore the protocol.
@@ -599,7 +606,8 @@ and use `authority.pubkey` as its authoritative snapshot identity. An explicitly
 allowed local plaintext endpoint relies on the configured local trust boundary
 and MUST NOT be presented as cryptographically authenticated transport. Merely
 receiving a claimed key in relay metadata is not proof of endpoint identity.
-Snapshot signatures MUST be checked against the assigned key. No automatic
+Snapshot signatures MUST be checked against the key assigned **at
+admission**. A new snapshot requires the current key. No automatic
 addition of a different snapshot signer is permitted in version 1.
 
 An active authority MUST NOT serve the same protocol-local `group_id` for two
@@ -610,6 +618,9 @@ an operator-coordinated provisioning prerequisite, not an automatic allocation
 protocol. It MUST be bound to the exact proposed request and destination, not
 inferred from a generic healthy listener. Different namespaces MAY choose
 different hosting endpoints when their local group IDs collide.
+For [IRC admission](relay.md#spec-admission-reservation), destination
+acceptance also requires an exclusive reservation of the URL and group ID.
+This applies even after another target has ceased serving that group.
 
 Provisioning prepares a destination to serve the proposed assignment only if
 it commits. It does not permit serving the group or seeding its operator before

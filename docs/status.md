@@ -13,6 +13,13 @@ implementation evidence.
 | Community governance | [IRC](adapters/irc.md#spec-authority-and-moderation) membership and roles, [naming](naming.md#spec-community-continuity) with a trusted registrar and planned transfers | Portable rules and decision evidence, succession, rediscovery and recovery independent of the old provider, switching software while preserving those rules |
 | Open, contributed infrastructure | [Relay](relay.md) policy and capabilities, [runtime](programs/runtime.md) permissions and optional [live handoff](programs/live-handoff.md) on one host | Interchangeable offers of capacity, archive and backup guarantees, safe placement of workloads across operators |
 
+The optional [IRC admission capability](relay.md#spec-irc-admission-endpoint)
+defines how one relay can serve ordinary traffic and host several resources
+while keeping copies out of governance. It is a draft implementation target.
+Existing static endpoints, stores and naming callbacks do not establish
+conformance. The [semantic fixtures](../fixtures/relay/admission/README.md)
+require downstream execution.
+
 ## Near-Term Direction
 
 Check existing software, deployments and fixtures against the current rules
