@@ -13,6 +13,7 @@
             {
               "label": "R2",
               "author": "P1",
+              "kind": 1,
               "visibility": "public",
               "held_by": ["A"]
             },
@@ -70,6 +71,7 @@
             {
               "label": "R2",
               "author": "P1",
+              "kind": 1,
               "visibility": "public",
               "held_by": ["A"]
             },
@@ -121,16 +123,17 @@
             "step": 1,
             "relay": "B",
             "events": ["L1"],
-            "ended_by": "EOSE"
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
           },
           {
             "step": 2,
             "relay": "A",
             "events_include": ["R2"],
-            "ended_by": "EOSE"
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
           }
         ],
-        "searcher_verifies": ["id", "signature"],
         "relays_learned": ["A"],
         "relays_contacted": ["B", "A"],
         "outcome": "found",
@@ -145,7 +148,8 @@
             "step": 1,
             "relay": "B",
             "events": [],
-            "ended_by": "EOSE"
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
           }
         ],
         "relays_learned": [],

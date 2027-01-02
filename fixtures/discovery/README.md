@@ -38,7 +38,40 @@ What is new for discovery is the split between two blocks in each input case:
 
 `steps` gives the queries `S` sends, as NIP-01 filters. The matching
 `expected` case lists the `observations` that must reach `S` and the
-`outcome` read from them.
+`outcome` read from them. Each observation carries `searcher_verifies`, the
+checks `S` applies to every event in that answer before using it.
+
+## Checks by the searcher
+
+`searcher_verifies` names three checks. They apply to each event a relay
+returns for a step, and an observation with no events passes them trivially.
+
+| Check | Meaning |
+|---|---|
+| `event_id` | The id is the hash NIP-01 defines over the serialized event. |
+| `signature` | The signature is valid for that id and the event's public key. |
+| `matches_filter` | The event satisfies every event-matching predicate of the subscription filter `S` actually sent on that step. |
+
+`matches_filter` is read against the filter that was sent, not against what
+`S` hoped to find. The predicates are the fields that select events, such as
+`ids`, `authors`, `kinds`, tag filters, `since`, and `until`. `limit` selects
+no event by itself and is not one of them.
+
+The relay-list step is the worked example. In step 1 of `relay-list-at-seed`
+`S` sends `{"authors": ["P1"], "kinds": [10002]}` to B. Before `S` follows any
+relay hint in the answer, the returned event must have a valid id and
+signature, its author must be P1, and its kind must be 10002. A validly
+signed relay list by another key, or an event by P1 of another kind, fails
+`matches_filter` even though its id and signature are good.
+
+An event that fails any of the three checks is never used as an observation
+and never used for discovery: it cannot count towards `found`, and no relay
+it names may be contacted. These fixtures assign no outcome to that
+situation. A dedicated mismatched-event scenario will define one.
+
+The target records R1 and R2 are kind 1 text notes. Step 2 of
+`relay-list-at-seed` still asks by `authors` alone, so A may return other
+events by P1, and the expectation is `events_include`.
 
 Three rules keep the verdicts honest:
 
@@ -57,7 +90,7 @@ Three rules keep the verdicts honest:
 
 | Outcome | Meaning |
 |---|---|
-| `found` | `S` retrieved the record and verified its id and signature. |
+| `found` | `S` retrieved the record and it passed `event_id`, `signature`, and `matches_filter`. |
 | `not-at-this-source` | A relay answered with EOSE and no matching record. This says nothing about any other relay. |
 | `no-path-from-this-start` | Nothing in `start`, and nothing `S` retrieved, led to a relay holding the record. This is scoped to the stated start. |
 

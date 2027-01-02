@@ -12,6 +12,7 @@
             {
               "label": "R1",
               "author": "P1",
+              "kind": 1,
               "visibility": "public",
               "held_by": ["A", "B"]
             }
@@ -50,22 +51,24 @@
             "step": 1,
             "relay": "A",
             "events": ["R1"],
-            "ended_by": "EOSE"
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
           },
           {
             "step": 1,
             "relay": "B",
             "events": ["R1"],
-            "ended_by": "EOSE"
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
           },
           {
             "step": 1,
             "relay": "C",
             "events": [],
-            "ended_by": "EOSE"
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
           }
         ],
-        "searcher_verifies": ["id", "signature"],
         "per_source": {
           "A": "found",
           "B": "found",
