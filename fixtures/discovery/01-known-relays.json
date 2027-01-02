@@ -1,0 +1,85 @@
+{
+  "description": "Exploratory Nostr baseline: a searcher that already knows which relays to ask retrieves a public record by id, and an empty answer from one relay is scoped to that relay.",
+  "input": {
+    "model": "discovery-baseline-v1",
+    "cases": [
+      {
+        "id": "known-relays-by-id",
+        "status": "exploratory-nostr-baseline",
+        "setup": {
+          "relays": ["A", "B", "C"],
+          "records": [
+            {
+              "label": "R1",
+              "author": "P1",
+              "kind": 1,
+              "visibility": "public",
+              "held_by": ["A", "B"]
+            }
+          ],
+          "verify": [
+            "R1 is held at A",
+            "R1 is held at B",
+            "R1 is not in the record set of C"
+          ]
+        },
+        "start": {
+          "searcher": "S",
+          "keys": [],
+          "ids": ["R1"],
+          "relays": ["A", "B", "C"],
+          "auth": false
+        },
+        "steps": [
+          {
+            "step": 1,
+            "to": ["A", "B", "C"],
+            "filter": {
+              "ids": ["R1"]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "known-relays-by-id",
+        "observations": [
+          {
+            "step": 1,
+            "relay": "A",
+            "events": ["R1"],
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
+          },
+          {
+            "step": 1,
+            "relay": "B",
+            "events": ["R1"],
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
+          },
+          {
+            "step": 1,
+            "relay": "C",
+            "events": [],
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
+          }
+        ],
+        "per_source": {
+          "A": "found",
+          "B": "found",
+          "C": "not-at-this-source"
+        },
+        "outcome": "found",
+        "inconclusive_if": [
+          "any queried relay sends no EOSE before the driver's timeout"
+        ],
+        "must_not_report": ["does-not-exist", "removed"]
+      }
+    ]
+  }
+}

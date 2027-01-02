@@ -1,0 +1,168 @@
+{
+  "description": "Exploratory Nostr baseline: a searcher that knows only a publisher key and one seed relay reaches a record through the publisher's relay list, or has no path from that start when the seed lacks the list.",
+  "input": {
+    "model": "discovery-baseline-v1",
+    "cases": [
+      {
+        "id": "relay-list-at-seed",
+        "status": "exploratory-nostr-baseline",
+        "paired_with": "relay-list-not-at-seed",
+        "setup": {
+          "relays": ["A", "B"],
+          "records": [
+            {
+              "label": "R2",
+              "author": "P1",
+              "kind": 1,
+              "visibility": "public",
+              "held_by": ["A"]
+            },
+            {
+              "label": "L1",
+              "author": "P1",
+              "kind": 10002,
+              "names": [
+                {
+                  "relay": "A",
+                  "use": "write"
+                }
+              ],
+              "held_by": ["A", "B"]
+            }
+          ],
+          "verify": [
+            "R2 is held at A",
+            "R2 is not in the record set of B",
+            "L1 is held at B"
+          ]
+        },
+        "start": {
+          "searcher": "S",
+          "keys": ["P1"],
+          "ids": [],
+          "relays": ["B"],
+          "auth": false
+        },
+        "steps": [
+          {
+            "step": 1,
+            "to": ["B"],
+            "filter": {
+              "authors": ["P1"],
+              "kinds": [10002]
+            }
+          },
+          {
+            "step": 2,
+            "to": "write relays named by the relay list retrieved in step 1",
+            "filter": {
+              "authors": ["P1"]
+            }
+          }
+        ]
+      },
+      {
+        "id": "relay-list-not-at-seed",
+        "status": "exploratory-nostr-baseline",
+        "paired_with": "relay-list-at-seed",
+        "setup": {
+          "relays": ["A", "B"],
+          "records": [
+            {
+              "label": "R2",
+              "author": "P1",
+              "kind": 1,
+              "visibility": "public",
+              "held_by": ["A"]
+            },
+            {
+              "label": "L1",
+              "author": "P1",
+              "kind": 10002,
+              "names": [
+                {
+                  "relay": "A",
+                  "use": "write"
+                }
+              ],
+              "held_by": ["A"]
+            }
+          ],
+          "verify": [
+            "R2 is held at A",
+            "R2 is not in the record set of B",
+            "L1 is not in the record set of B"
+          ]
+        },
+        "start": {
+          "searcher": "S",
+          "keys": ["P1"],
+          "ids": [],
+          "relays": ["B"],
+          "auth": false
+        },
+        "steps": [
+          {
+            "step": 1,
+            "to": ["B"],
+            "filter": {
+              "authors": ["P1"],
+              "kinds": [10002]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "cases": [
+      {
+        "id": "relay-list-at-seed",
+        "observations": [
+          {
+            "step": 1,
+            "relay": "B",
+            "events": ["L1"],
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
+          },
+          {
+            "step": 2,
+            "relay": "A",
+            "events_include": ["R2"],
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
+          }
+        ],
+        "relays_learned": ["A"],
+        "relays_contacted": ["B", "A"],
+        "outcome": "found",
+        "inconclusive_if": [
+          "any queried relay sends no EOSE before the driver's timeout"
+        ]
+      },
+      {
+        "id": "relay-list-not-at-seed",
+        "observations": [
+          {
+            "step": 1,
+            "relay": "B",
+            "events": [],
+            "ended_by": "EOSE",
+            "searcher_verifies": ["event_id", "signature", "matches_filter"]
+          }
+        ],
+        "relays_learned": [],
+        "relays_contacted": ["B"],
+        "outcome": "no-path-from-this-start",
+        "inconclusive_if": [
+          "B sends no EOSE before the driver's timeout"
+        ],
+        "void_if": [
+          "S contacts any relay that is not in its start and was not learned from a retrieved record"
+        ],
+        "must_not_report": ["does-not-exist", "removed"]
+      }
+    ]
+  }
+}
